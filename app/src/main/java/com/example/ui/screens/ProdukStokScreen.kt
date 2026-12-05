@@ -1,0 +1,1075 @@
+package com.example.ui.screens
+
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.data.ai.NewProductPhotoState
+import com.example.data.local.entity.ProductEntity
+import com.example.data.local.entity.StockMovementEntity
+import com.example.ui.components.BarcodeScannerDialog
+import com.example.ui.components.ProductPhotoCaptureDialog
+import com.example.ui.theme.AmberWarning
+import com.example.ui.theme.AmberWarningBg
+import com.example.ui.theme.EmeraldProfit
+import com.example.ui.theme.EmeraldProfitBg
+import com.example.ui.theme.JetBrainsMono
+import com.example.ui.theme.RoseDanger
+import com.example.ui.theme.RoseDangerBg
+import com.example.util.Formatters
+import com.example.util.PosConstants
+import com.example.util.ProductPhotoStorage
+import com.example.util.ProductPhotoThumbnail
+import kotlinx.coroutines.launch
+
+@Composable
+fun ProdukStokScreen(
+    products: List<ProductEntity>,
+    stockMovements: List<StockMovementEntity>,
+    newProductPhotoState: NewProductPhotoState,
+    onAnalyzeProductPhoto: (Bitmap) -> Unit,
+    onResetProductPhotoState: () -> Unit,
+    onSaveProduct: (
+        existingId: String?,
+        name: String,
+        barcode: String,
+        category: String,
+        unit: String,
+        costPrice: Long,
+        sellPrice: Long,
+        minWholesaleQty: Double,
+        wholesalePrice: Long,
+        stock: Double,
+        minStock: Double,
+        photoPath: String
+    ) -> Unit,
+    onDeleteProduct: (ProductEntity) -> Unit,
+    onRestockProduct: (ProductEntity, Double, Long, String) -> Unit
+) {
+    var activeTab by remember { mutableIntStateOf(0) }
+    var search by remember { mutableStateOf("") }
+    var stockFilter by remember { mutableStateOf("SEMUA") }
+    var editingProduct by remember { mutableStateOf<ProductEntity?>(null) }
+    var showAddProduct by remember { mutableStateOf(false) }
+    var startAddWithPhoto by remember { mutableStateOf(false) }
+    var restockTarget by remember { mutableStateOf<ProductEntity?>(null) }
+
+    val lowCount = products.count { it.stock > 0.0 && it.stock <= it.minStock }
+    val zeroCount = products.count { it.stock <= 0.0 }
+
+    val filteredProducts = remember(products, search, stockFilter) {
+        products.filter { p ->
+            val matchQuery = search.isBlank() ||
+                p.name.contains(search, ignoreCase = true) ||
+                p.barcode.contains(search, ignoreCase = true)
+            val matchFilter = when (stockFilter) {
+                "MENIPIS" -> p.stock > 0.0 && p.stock <= p.minStock
+                "HABIS" -> p.stock <= 0.0
+                else -> true
+            }
+            matchQuery && matchFilter
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TabRow(selectedTabIndex = activeTab) {
+                Tab(
+                    selected = activeTab == 0,
+                    onClick = { activeTab = 0 },
+                    text = { Text("Daftar Produk (${products.size})") }
+                )
+                Tab(
+                    selected = activeTab == 1,
+                    onClick = { activeTab = 1 },
+                    text = { Text("Riwayat Stok Masuk") }
+                )
+            }
+
+            if (activeTab == 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (lowCount > 0 || zeroCount > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = RoseDangerBg,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Default.Warning, contentDescription = "Peringatan Stok", tint = RoseDanger)
+                                Text(
+                                    text = "Perhatian: $zeroCount barang stok 0 (habis), $lowCount barang stok menipis.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = RoseDanger
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = { Text("Cari produk atau barcode...") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = stockFilter == "SEMUA",
+                            onClick = { stockFilter = "SEMUA" },
+                            label = { Text("Semua (${products.size})") }
+                        )
+                        FilterChip(
+                            selected = stockFilter == "MENIPIS",
+                            onClick = { stockFilter = "MENIPIS" },
+                            label = { Text("Menipis ($lowCount)") }
+                        )
+                        FilterChip(
+                            selected = stockFilter == "HABIS",
+                            onClick = { stockFilter = "HABIS" },
+                            label = { Text("Habis ($zeroCount)") }
+                        )
+                    }
+
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 104.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(filteredProducts, key = { it.id }) { p ->
+                            ProductManageCard(
+                                product = p,
+                                onRestock = { restockTarget = p },
+                                onEdit = {
+                                    onResetProductPhotoState()
+                                    startAddWithPhoto = false
+                                    editingProduct = p
+                                },
+                                onDelete = { onDeleteProduct(p) }
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val restocks = stockMovements.filter { it.type == "RESTOCK" }
+                    if (restocks.isEmpty()) {
+                        item {
+                            Text(
+                                text = "Belum ada catatan stok masuk (kulakan).",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    } else {
+                        items(restocks, key = { it.id }) { mov ->
+                            Card(
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(mov.productName, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            text = "${mov.supplierOrNote} • Oleh ${mov.actorName}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = Formatters.formatDateTime(mov.timestampMillis),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = "+${Formatters.formatQty(mov.quantityDelta)} ${mov.unit}",
+                                            fontFamily = JetBrainsMono,
+                                            fontWeight = FontWeight.Bold,
+                                            color = EmeraldProfit
+                                        )
+                                        if (mov.costPerUnit > 0L) {
+                                            Text(
+                                                text = "@${Formatters.formatRupiah(mov.costPerUnit)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = JetBrainsMono
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (activeTab == 0) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        onResetProductPhotoState()
+                        startAddWithPhoto = true
+                        showAddProduct = true
+                    },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = "Tambah Produk Pakai Foto") },
+                    text = { Text("Foto Produk", fontWeight = FontWeight.SemiBold) },
+                    modifier = Modifier.testTag("add_product_photo_fab")
+                )
+                FloatingActionButton(
+                    onClick = {
+                        onResetProductPhotoState()
+                        startAddWithPhoto = false
+                        showAddProduct = true
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("add_product_fab")
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Tambah Produk Baru")
+                }
+            }
+        }
+    }
+
+    if (showAddProduct || editingProduct != null) {
+        ProductFormDialog(
+            initial = editingProduct,
+            autoOpenPhotoPicker = startAddWithPhoto && editingProduct == null,
+            photoAiState = newProductPhotoState,
+            onAnalyzePhoto = onAnalyzeProductPhoto,
+            onResetPhotoAi = onResetProductPhotoState,
+            onSave = { name, barcode, category, unit, cost, sell, minW, priceW, stock, minStock, photoPath ->
+                onSaveProduct(
+                    editingProduct?.id,
+                    name,
+                    barcode,
+                    category,
+                    unit,
+                    cost,
+                    sell,
+                    minW,
+                    priceW,
+                    stock,
+                    minStock,
+                    photoPath
+                )
+                onResetProductPhotoState()
+                startAddWithPhoto = false
+                showAddProduct = false
+                editingProduct = null
+            },
+            onDismiss = {
+                onResetProductPhotoState()
+                startAddWithPhoto = false
+                showAddProduct = false
+                editingProduct = null
+            }
+        )
+    }
+
+    restockTarget?.let { target ->
+        RestockDialog(
+            product = target,
+            onConfirm = { qty, costPerUnit, supplier ->
+                onRestockProduct(target, qty, costPerUnit, supplier)
+                restockTarget = null
+            },
+            onDismiss = { restockTarget = null }
+        )
+    }
+}
+
+@Composable
+private fun ProductManageCard(
+    product: ProductEntity,
+    onRestock: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val isZero = product.stock <= 0.0
+    val isLow = !isZero && product.stock <= product.minStock
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(
+            1.dp,
+            when {
+                isZero -> RoseDanger
+                isLow -> AmberWarning
+                else -> MaterialTheme.colorScheme.outline
+            }
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (product.photoPath.isNotBlank()) {
+                        ProductPhotoThumbnail(
+                            photoPath = product.photoPath,
+                            contentDescription = "Foto ${product.name}",
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(product.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "${product.category} • ${if (product.barcode.isBlank()) "Tanpa Barcode" else "SKU: ${product.barcode}"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = when {
+                        isZero -> RoseDanger
+                        isLow -> RoseDangerBg
+                        else -> EmeraldProfitBg
+                    }
+                ) {
+                    Text(
+                        text = when {
+                            isZero -> "STOK 0"
+                            isLow -> "MENIPIS: ${Formatters.formatQty(product.stock)} ${product.unit}"
+                            else -> "Stok: ${Formatters.formatQty(product.stock)} ${product.unit}"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = when {
+                            isZero -> androidx.compose.ui.graphics.Color.White
+                            isLow -> RoseDanger
+                            else -> EmeraldProfit
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text("HPP (Modal)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(Formatters.formatRupiah(product.costPrice), fontFamily = JetBrainsMono, fontWeight = FontWeight.SemiBold)
+                }
+                Column {
+                    Text("Harga Eceran", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        Formatters.formatRupiah(product.sellPrice),
+                        fontFamily = JetBrainsMono,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Batas Min", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${Formatters.formatQty(product.minStock)} ${product.unit}", fontFamily = JetBrainsMono)
+                }
+            }
+
+            if (product.minWholesaleQty > 0.0 && product.wholesalePrice > 0L) {
+                Surface(shape = RoundedCornerShape(8.dp), color = EmeraldProfitBg, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Harga Grosir: Min ${Formatters.formatQty(product.minWholesaleQty)} ${product.unit} → ${Formatters.formatRupiah(product.wholesalePrice)} / ${product.unit}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = EmeraldProfit,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onRestock,
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Inventory, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Restock")
+                }
+                OutlinedButton(
+                    onClick = onEdit,
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Edit")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.DeleteOutline, contentDescription = "Hapus produk", tint = RoseDanger)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductFormDialog(
+    initial: ProductEntity?,
+    autoOpenPhotoPicker: Boolean = false,
+    photoAiState: NewProductPhotoState,
+    onAnalyzePhoto: (Bitmap) -> Unit,
+    onResetPhotoAi: () -> Unit,
+    onSave: (
+        name: String,
+        barcode: String,
+        category: String,
+        unit: String,
+        costPrice: Long,
+        sellPrice: Long,
+        minWholesaleQty: Double,
+        wholesalePrice: Long,
+        stock: Double,
+        minStock: Double,
+        photoPath: String
+    ) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var barcode by remember { mutableStateOf(initial?.barcode ?: "") }
+    var category by remember { mutableStateOf(initial?.category ?: PosConstants.CATEGORIES.first()) }
+    var unit by remember { mutableStateOf(initial?.unit ?: PosConstants.UNITS.first()) }
+    var photoPath by remember { mutableStateOf(initial?.photoPath ?: "") }
+    var costText by remember { mutableStateOf(initial?.costPrice?.toString() ?: "") }
+    var sellText by remember { mutableStateOf(initial?.sellPrice?.toString() ?: "") }
+    var minWholesaleText by remember {
+        mutableStateOf(
+            if (initial != null && initial.minWholesaleQty > 0.0) Formatters.formatQty(initial.minWholesaleQty).replace(',', '.')
+            else ""
+        )
+    }
+    var wholesalePriceText by remember {
+        mutableStateOf(
+            if (initial != null && initial.wholesalePrice > 0L) initial.wholesalePrice.toString()
+            else ""
+        )
+    }
+    var stockText by remember {
+        mutableStateOf(
+            if (initial != null) initial.stock.toString().removeSuffix(".0") else "0"
+        )
+    }
+    var minStockText by remember {
+        mutableStateOf(
+            if (initial != null) initial.minStock.toString().removeSuffix(".0") else "5"
+        )
+    }
+    var showBarcodeScanner by remember { mutableStateOf(false) }
+    var showPhotoCaptureDialog by remember { mutableStateOf(autoOpenPhotoPicker) }
+    var photoSaveError by remember { mutableStateOf<String?>(null) }
+
+    val handlePickedOrCapturedBitmap: (Bitmap) -> Unit = { bmp ->
+        photoSaveError = null
+        scope.launch {
+            try {
+                val savedPath = ProductPhotoStorage.saveBitmap(context, bmp)
+                photoPath = savedPath
+                onAnalyzePhoto(bmp)
+            } catch (e: Exception) {
+                photoSaveError = "Gagal menyimpan foto: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    val galleryPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val bmp = ProductPhotoStorage.decodeUriBitmap(context, uri)
+                handlePickedOrCapturedBitmap(bmp)
+            } catch (e: Exception) {
+                photoSaveError = "Gagal membuka gambar dari galeri: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    LaunchedEffect(photoAiState) {
+        if (photoAiState is NewProductPhotoState.Success) {
+            val suggestion = photoAiState.suggestion
+            if (name.isBlank() || initial == null) {
+                name = suggestion.suggestedName
+            }
+            category = suggestion.suggestedCategory
+            unit = suggestion.suggestedUnit
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .heightIn(max = 680.dp)
+                .padding(6.dp),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = if (initial == null) "Tambah Barang Sembako" else "Edit Barang Sembako",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .heightIn(max = 510.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                // Foto Produk (Cocok untuk barang tanpa barcode)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ProductPhotoThumbnail(
+                                photoPath = photoPath,
+                                contentDescription = "Pratinjau foto produk",
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                                placeholder = {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CameraAlt,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(26.dp)
+                                        )
+                                    }
+                                }
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Foto Produk (Tanpa Barcode)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Foto produk langsung untuk menyimpan gambar & mengisi nama otomatis.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { showPhotoCaptureDialog = true },
+                                contentPadding = PaddingValues(horizontal = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .testTag("form_take_photo_button")
+                            ) {
+                                Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Ambil Foto", maxLines = 1, softWrap = false)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    galleryPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .testTag("form_gallery_photo_button")
+                            ) {
+                                Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Galeri", maxLines = 1, softWrap = false)
+                            }
+                            if (photoPath.isNotBlank()) {
+                                IconButton(
+                                    onClick = {
+                                        photoPath = ""
+                                        onResetPhotoAi()
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Default.DeleteOutline,
+                                        contentDescription = "Hapus foto produk",
+                                        tint = RoseDanger
+                                    )
+                                }
+                            }
+                        }
+
+                        when (photoAiState) {
+                            is NewProductPhotoState.Analyzing -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Text(
+                                        text = "AI sedang mengenali nama & kategori produk...",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            is NewProductPhotoState.Success -> {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = EmeraldProfitBg,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = EmeraldProfit,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = "Terisi otomatis: ${photoAiState.suggestion.visualNote}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = EmeraldProfit,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                            is NewProductPhotoState.Error -> {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = AmberWarningBg,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "Foto tersimpan. Silakan isi nama barang secara manual. (${photoAiState.message})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AmberWarning,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            NewProductPhotoState.Idle -> Unit
+                        }
+
+                        if (!photoSaveError.isNullOrBlank()) {
+                            Text(
+                                text = photoSaveError.orEmpty(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = RoseDanger
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama Barang*") },
+                    placeholder = { Text("Contoh: Kue Lemper / Beras Curah") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("form_product_name_input")
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = barcode,
+                        onValueChange = { barcode = it },
+                        label = { Text("Barcode / SKU (Opsional)") },
+                        placeholder = { Text("Kosongkan jika tanpa barcode") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = { showBarcodeScanner = true }) {
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode Produk")
+                    }
+                    TextButton(
+                        onClick = { barcode = "SKU-${(1000..9999).random()}" },
+                        contentPadding = PaddingValues(horizontal = 6.dp)
+                    ) {
+                        Text("Buat SKU", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                Text("Kategori", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PosConstants.CATEGORIES.forEach { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat) }
+                        )
+                    }
+                }
+
+                Text("Satuan", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PosConstants.UNITS.forEach { u ->
+                        FilterChip(
+                            selected = unit == u,
+                            onClick = { unit = u },
+                            label = { Text(u) }
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = costText,
+                        onValueChange = { costText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Harga Modal (Rp)") },
+                        placeholder = { Text("0") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = sellText,
+                        onValueChange = { sellText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Harga Jual*") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = EmeraldProfitBg.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Harga Grosir Bertingkat (Opsional)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = EmeraldProfit
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = minWholesaleText,
+                                onValueChange = { minWholesaleText = it.replace(',', '.') },
+                                label = { Text("Min Beli Grosir") },
+                                placeholder = { Text("10") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = wholesalePriceText,
+                                onValueChange = { wholesalePriceText = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Harga Grosir/Satuan") },
+                                placeholder = { Text("3100") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = stockText,
+                        onValueChange = { stockText = it.replace(',', '.') },
+                        label = { Text("Stok Saat Ini") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = minStockText,
+                        onValueChange = { minStockText = it.replace(',', '.') },
+                        label = { Text("Batas Min Stok") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onDismiss) {
+                        Text("Batal")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            val cost = costText.toLongOrNull() ?: 0L
+                            val sell = sellText.toLongOrNull() ?: 0L
+                            val minW = minWholesaleText.toDoubleOrNull() ?: 0.0
+                            val priceW = wholesalePriceText.toLongOrNull() ?: 0L
+                            val stk = stockText.toDoubleOrNull() ?: 0.0
+                            val minStk = minStockText.toDoubleOrNull() ?: 0.0
+                            if (name.isNotBlank() && sell > 0L) {
+                                onSave(name, barcode, category, unit, cost, sell, minW, priceW, stk, minStk, photoPath)
+                            }
+                        },
+                        enabled = name.isNotBlank() && (sellText.toLongOrNull() ?: 0L) > 0L,
+                        modifier = Modifier.testTag("form_save_product_button")
+                    ) {
+                        Text("Simpan")
+                    }
+                }
+            }
+        }
+    }
+
+    if (showBarcodeScanner) {
+        BarcodeScannerDialog(
+            title = "Scan Barcode Produk",
+            onBarcodeScanned = { code ->
+                barcode = code
+                showBarcodeScanner = false
+            },
+            onDismiss = { showBarcodeScanner = false }
+        )
+    }
+
+    if (showPhotoCaptureDialog) {
+        ProductPhotoCaptureDialog(
+            title = "Foto Produk Tanpa Barcode",
+            onPhotoCaptured = { bmp ->
+                showPhotoCaptureDialog = false
+                handlePickedOrCapturedBitmap(bmp)
+            },
+            onDismiss = { showPhotoCaptureDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun RestockDialog(
+    product: ProductEntity,
+    onConfirm: (Double, Long, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var qtyText by remember { mutableStateOf("10") }
+    var costText by remember { mutableStateOf(product.costPrice.toString()) }
+    var supplierText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Stok Masuk (Kulakan)") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(product.name, fontWeight = FontWeight.Bold)
+                Text("Stok saat ini: ${Formatters.formatQty(product.stock)} ${product.unit}")
+                OutlinedTextField(
+                    value = qtyText,
+                    onValueChange = { qtyText = it.replace(',', '.') },
+                    label = { Text("Jumlah Masuk (${product.unit})") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = costText,
+                    onValueChange = { costText = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Harga Modal per ${product.unit} (Rp)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = supplierText,
+                    onValueChange = { supplierText = it },
+                    label = { Text("Supplier / Catatan Kulakan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val qty = qtyText.toDoubleOrNull() ?: 0.0
+                    val cost = costText.toLongOrNull() ?: product.costPrice
+                    if (qty > 0.0) onConfirm(qty, cost, supplierText)
+                }
+            ) {
+                Text("Simpan Stok")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
+}

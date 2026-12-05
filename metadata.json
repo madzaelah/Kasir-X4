@@ -1,0 +1,10 @@
+{
+  "name": "KASIR X",
+  "description": "Aplikasi kasir (POS) offline-first untuk toko sembako dengan manajemen stok, harga grosir bertingkat, kasbon pelanggan, pengeluaran operasional, cetak struk thermal 58mm, dan laporan keuangan.",
+  "requestFramePermissions": [
+    "CAMERA"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

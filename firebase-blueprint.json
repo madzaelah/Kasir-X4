@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "ProductSync": {
+      "title": "ProductSync",
+      "description": "Produk toko sembako beserta harga eceran, grosir, HPP, dan stok",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "barcode": { "type": "string" },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "costPrice": { "type": "integer" },
+        "sellPrice": { "type": "integer" },
+        "minWholesaleQty": { "type": "number" },
+        "wholesalePrice": { "type": "integer" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "active": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "name", "barcode", "category", "unit", "costPrice", "sellPrice", "minWholesaleQty", "wholesalePrice", "stock", "minStock", "active", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "EmployeeSync": {
+      "title": "EmployeeSync",
+      "description": "Data akun karyawan dan PIN akses kasir/owner",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "pin": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "KASIR"] },
+        "active": { "type": "boolean" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "pin", "role", "active", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "TransactionSync": {
+      "title": "TransactionSync",
+      "description": "Header transaksi penjualan kasir",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "cashierId": { "type": "string" },
+        "cashierName": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["TUNAI", "QRIS", "KASBON"] },
+        "customerName": { "type": "string" },
+        "customerId": { "type": "string" },
+        "totalAmount": { "type": "integer" },
+        "totalCost": { "type": "integer" },
+        "paidAmount": { "type": "integer" },
+        "changeAmount": { "type": "integer" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "invoiceNumber", "timestampMillis", "cashierId", "cashierName", "paymentMethod", "customerName", "customerId", "totalAmount", "totalCost", "paidAmount", "changeAmount", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "TransactionItemSync": {
+      "title": "TransactionItemSync",
+      "description": "Item detail transaksi penjualan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "transactionId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "unit": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "integer" },
+        "costPrice": { "type": "integer" },
+        "wholesaleApplied": { "type": "boolean" },
+        "regularUnitPrice": { "type": "integer" },
+        "subtotal": { "type": "integer" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "transactionId", "productId", "productName", "unit", "quantity", "unitPrice", "costPrice", "wholesaleApplied", "regularUnitPrice", "subtotal", "timestampMillis", "createdAt", "updatedAt"]
+    },
+    "KasbonCustomerSync": {
+      "title": "KasbonCustomerSync",
+      "description": "Pelanggan kasbon dan total sisa hutang",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "totalDebt": { "type": "integer" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "totalDebt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "KasbonPaymentSync": {
+      "title": "KasbonPaymentSync",
+      "description": "Riwayat cicilan dan pelunasan kasbon",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "amount": { "type": "integer" },
+        "paymentType": { "type": "string", "enum": ["CICIL", "LUNAS"] },
+        "cashierName": { "type": "string" },
+        "note": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "customerName", "amount", "paymentType", "cashierName", "note", "timestampMillis", "createdAt", "updatedAt"]
+    },
+    "StockMovementSync": {
+      "title": "StockMovementSync",
+      "description": "Riwayat stok masuk dan keluar",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "type": { "type": "string", "enum": ["RESTOCK", "SALE", "ADJUSTMENT"] },
+        "quantityDelta": { "type": "number" },
+        "unit": { "type": "string" },
+        "costPerUnit": { "type": "integer" },
+        "supplierOrNote": { "type": "string" },
+        "actorName": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "type", "quantityDelta", "unit", "costPerUnit", "supplierOrNote", "actorName", "timestampMillis", "createdAt", "updatedAt"]
+    },
+    "ExpenseSync": {
+      "title": "ExpenseSync",
+      "description": "Catatan pengeluaran operasional toko",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "integer" },
+        "category": { "type": "string" },
+        "note": { "type": "string" },
+        "cashierName": { "type": "string" },
+        "timestampMillis": { "type": "integer" },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "amount", "category", "note", "cashierName", "timestampMillis", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "StoreSettingsSync": {
+      "title": "StoreSettingsSync",
+      "description": "Pengaturan identitas toko",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeName": { "type": "string" },
+        "storeAddress": { "type": "string" },
+        "storePhone": { "type": "string" },
+        "conflictStrategy": { "type": "string", "enum": ["LWW", "LOCAL", "CLOUD", "ASK"] },
+        "clientUpdatedAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeName", "storeAddress", "storePhone", "conflictStrategy", "clientUpdatedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductSync" },
+      "description": "Produk toko sembako milik pengguna"
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeSync" },
+      "description": "Daftar karyawan toko milik pengguna"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/TransactionSync" },
+      "description": "Transaksi penjualan toko milik pengguna"
+    },
+    "/users/{userId}/transaction_items/{itemId}": {
+      "schema": { "$ref": "#/entities/TransactionItemSync" },
+      "description": "Item detail transaksi milik pengguna"
+    },
+    "/users/{userId}/kasbon_customers/{customerId}": {
+      "schema": { "$ref": "#/entities/KasbonCustomerSync" },
+      "description": "Pelanggan kasbon milik pengguna"
+    },
+    "/users/{userId}/kasbon_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/KasbonPaymentSync" },
+      "description": "Riwayat cicilan kasbon milik pengguna"
+    },
+    "/users/{userId}/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovementSync" },
+      "description": "Riwayat mutasi stok milik pengguna"
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseSync" },
+      "description": "Catatan pengeluaran operasional toko milik pengguna"
+    },
+    "/users/{userId}/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettingsSync" },
+      "description": "Pengaturan toko milik pengguna"
+    }
+  }
+}

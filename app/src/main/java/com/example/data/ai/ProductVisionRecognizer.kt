@@ -81,7 +81,7 @@ class ProductVisionRecognizer {
     private fun buildConfig(level: ThinkingLevel) = generationConfig {
         responseMimeType = "application/json"
         responseSchema = visionSchema
-        maxOutputTokens = 4096
+        maxOutputTokens = 1024
         thinkingConfig = thinkingConfig {
             thinkingLevel = level
         }
@@ -89,15 +89,15 @@ class ProductVisionRecognizer {
 
     private val primaryModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = buildConfig(ThinkingLevel.LOW)
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = buildConfig(ThinkingLevel.MINIMAL)
         )
     }
 
     private val fallbackModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = buildConfig(ThinkingLevel.MINIMAL)
+            modelName = "gemini-4-hydrogen",
+            generationConfig = buildConfig(ThinkingLevel.LOW)
         )
     }
 
@@ -123,7 +123,7 @@ class ProductVisionRecognizer {
     private fun buildNewProductConfig(level: ThinkingLevel) = generationConfig {
         responseMimeType = "application/json"
         responseSchema = newProductSchema
-        maxOutputTokens = 4096
+        maxOutputTokens = 1024
         thinkingConfig = thinkingConfig {
             thinkingLevel = level
         }
@@ -131,15 +131,15 @@ class ProductVisionRecognizer {
 
     private val primaryNewProductModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = buildNewProductConfig(ThinkingLevel.LOW)
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = buildNewProductConfig(ThinkingLevel.MINIMAL)
         )
     }
 
     private val fallbackNewProductModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = buildNewProductConfig(ThinkingLevel.MINIMAL)
+            modelName = "gemini-4-hydrogen",
+            generationConfig = buildNewProductConfig(ThinkingLevel.LOW)
         )
     }
 
@@ -188,7 +188,7 @@ class ProductVisionRecognizer {
             "(Katalog toko masih kosong)"
         } else {
             catalog.joinToString(separator = "\n") { product ->
-                "- ID: ${product.id} | Nama: ${product.name} | Kategori: ${product.category} | Satuan: ${product.unit} | Harga: ${Formatters.formatRupiah(product.sellPrice)}"
+                "- ID: ${product.id} | Nama: ${product.name} | Kategori: ${product.category}"
             }
         }
 
@@ -316,8 +316,8 @@ class ProductVisionRecognizer {
 
     companion object {
         private const val TAG = "ProductVisionAI"
-        private const val PRIMARY_TIMEOUT_MS = 25_000L
-        private const val FALLBACK_TIMEOUT_MS = 35_000L
+        private const val PRIMARY_TIMEOUT_MS = 15_000L
+        private const val FALLBACK_TIMEOUT_MS = 30_000L
         private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
         private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
         private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(

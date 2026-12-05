@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-kasirsem-27ed64b4-3e8e-42bb-a8c1-7b03aa711096",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],

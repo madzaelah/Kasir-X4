@@ -212,7 +212,7 @@ fun ProdukStokScreen(
                     }
 
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(bottom = 104.dp),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -250,7 +250,7 @@ fun ProdukStokScreen(
                     } else {
                         items(restocks, key = { it.id }) { mov ->
                             Card(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
@@ -403,7 +403,7 @@ private fun ProductManageCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(

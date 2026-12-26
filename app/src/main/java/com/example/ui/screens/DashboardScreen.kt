@@ -436,7 +436,7 @@ fun DashboardScreen(
             // 2. Welcome / Stock Alert Banner Card with interactive 2-dot pager
             item {
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier
@@ -445,7 +445,7 @@ fun DashboardScreen(
                         .clickable { bannerPage = if (bannerPage == 0) 1 else 0 }
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         AnimatedContent(targetState = bannerPage, label = "BannerSlide") { page ->
@@ -646,7 +646,7 @@ fun DashboardScreen(
                                 .clickable { onNavigate(if (isOwner) PosDestination.LAPORAN else PosDestination.RIWAYAT) }
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(
@@ -714,7 +714,7 @@ fun DashboardScreen(
                                 .clickable { onNavigate(PosDestination.RIWAYAT) }
                         ) {
                             Column(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(

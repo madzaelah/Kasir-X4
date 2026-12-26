@@ -158,7 +158,7 @@ fun KasirScreen(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(14.dp),
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 CatalogPane(
@@ -679,8 +679,8 @@ private fun CatalogPane(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 158.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = bottomExtraPadding),
                 modifier = Modifier.weight(1f)
             ) {
@@ -1002,14 +1002,14 @@ private fun CartAndCheckoutPane(
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(

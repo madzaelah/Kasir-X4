@@ -102,6 +102,7 @@ fun PengaturanScreen(
     var storeName by remember(settings.storeName) { mutableStateOf(settings.storeName) }
     var storeAddress by remember(settings.storeAddress) { mutableStateOf(settings.storeAddress) }
     var storePhone by remember(settings.storePhone) { mutableStateOf(settings.storePhone) }
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
 
     val jsonExporter = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -113,7 +114,7 @@ fun PengaturanScreen(
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(json.toByteArray(Charsets.UTF_8))
                     }
-                    onNotify("Backup JSON berhasil disimpan")
+                    onNotify("Backup berhasil disimpan")
                 } catch (e: Exception) {
                     onNotify("Gagal mengekspor JSON: ${e.localizedMessage}")
                 }
@@ -130,11 +131,23 @@ fun PengaturanScreen(
                     ?.bufferedReader()
                     ?.use { it.readText() }
                     ?: ""
-                if (text.isNotBlank()) onImportJson(text)
+                if (text.isNotBlank()) pendingRestoreJson = text
             } catch (e: Exception) {
                 onNotify("Gagal membaca file JSON: ${e.localizedMessage}")
             }
         }
+    }
+
+    pendingRestoreJson?.let { json ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreJson = null },
+            title = { Text("Pulihkan Data?") },
+            text = { Text("Data di aplikasi akan ditimpa isi file backup. Lanjut?") },
+            confirmButton = {
+                Button(onClick = { onImportJson(json); pendingRestoreJson = null }) { Text("Ya, Pulihkan") }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestoreJson = null }) { Text("Batal") } }
+        )
     }
 
     LazyColumn(
@@ -366,9 +379,9 @@ fun PengaturanScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Backup & Restore Data (JSON)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Backup Data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "Cadangkan seluruh data produk (termasuk harga grosir), transaksi, kasbon, pengeluaran, dan karyawan ke file JSON.",
+                        text = "Simpan semua data toko ke file. Kalau ganti HP, file ini bisa dipulihkan.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -387,7 +400,7 @@ fun PengaturanScreen(
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Backup JSON")
+                            Text("Backup", maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(
                             onClick = { jsonImporter.launch(arrayOf("application/json", "*/*")) },
@@ -397,7 +410,7 @@ fun PengaturanScreen(
                         ) {
                             Icon(Icons.Default.Upload, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Restore JSON")
+                            Text("Pulihkan", maxLines = 1, softWrap = false)
                         }
                     }
                 }

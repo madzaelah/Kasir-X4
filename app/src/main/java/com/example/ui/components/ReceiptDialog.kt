@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.local.entity.StoreSettingsEntity
@@ -297,11 +299,12 @@ fun ReceiptDialog(
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp)
-                            .testTag("share_whatsapp_button")
+                            .testTag("share_whatsapp_button"),
+                        contentPadding = PaddingValues(horizontal = 6.dp)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = "Bagikan ke WhatsApp", modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("WhatsApp")
+                        Text("WhatsApp", maxLines = 1, softWrap = false, fontSize = 13.sp)
                     }
 
                     Button(
@@ -318,11 +321,12 @@ fun ReceiptDialog(
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp)
-                            .testTag("print_thermal_button")
+                            .testTag("print_thermal_button"),
+                        contentPadding = PaddingValues(horizontal = 6.dp)
                     ) {
                         Icon(Icons.Default.Print, contentDescription = "Cetak Struk Thermal", modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (isPrinting) "Mencetak..." else "Cetak 58mm")
+                        Text(if (isPrinting) "Mencetak..." else "Cetak 58mm", maxLines = 1, softWrap = false, fontSize = 13.sp)
                     }
                 }
 

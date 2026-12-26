@@ -1515,7 +1515,8 @@ private fun CartItemRow(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -1558,7 +1559,7 @@ private fun CartItemRow(
                 }
                 Text(
                     text = Formatters.formatRupiah(item.subtotal),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     fontFamily = JetBrainsMono,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

@@ -465,7 +465,7 @@ fun ProdukStokScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ExtendedFloatingActionButton(
+                FloatingActionButton(
                     onClick = {
                         onResetProductPhotoState()
                         startAddWithPhoto = true
@@ -473,10 +473,10 @@ fun ProdukStokScreen(
                     },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.primary,
-                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = "Tambah Produk Pakai Foto") },
-                    text = { Text("Foto Produk", fontWeight = FontWeight.SemiBold) },
                     modifier = Modifier.testTag("add_product_photo_fab")
-                )
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = "Tambah Produk Pakai Foto")
+                }
                 FloatingActionButton(
                     onClick = {
                         onResetProductPhotoState()
@@ -818,6 +818,29 @@ private fun ProductManageCard(
     }
 }
 
+
+@Composable
+private fun ScrollChipRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    val state = rememberScrollState()
+    val selectedIndex = options.indexOfFirst { it.equals(selected, ignoreCase = true) }
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex > 2) state.animateScrollTo((selectedIndex - 2) * 90)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(state),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        options.forEach { option ->
+            FilterChip(
+                selected = selected.equals(option, ignoreCase = true),
+                onClick = { onSelect(option) },
+                label = { Text(option, maxLines = 1, softWrap = false) }
+            )
+        }
+    }
+    Text("Geser ke samping untuk pilihan lain", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProductFormDialog(
@@ -1145,38 +1168,14 @@ private fun ProductFormDialog(
                 }
 
                 Text("Kategori", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    PosConstants.CATEGORIES.forEach { cat ->
-                        FilterChip(
-                            selected = category == cat,
-                            onClick = { category = cat },
-                            label = { Text(cat) }
-                        )
-                    }
-                }
+                ScrollChipRow(PosConstants.CATEGORIES, category) { category = it }
 
                 Text("Satuan", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    PosConstants.UNITS.forEach { u ->
-                        FilterChip(
-                            selected = unit == u,
-                            onClick = { unit = u },
-                            label = { Text(u) }
-                        )
-                    }
-                }
+                ScrollChipRow(PosConstants.UNITS, unit) { unit = it }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = costText,
+                        value = costText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: costText,
                         onValueChange = { costText = it.filter { ch -> ch.isDigit() } },
                         label = { Text("Harga Modal") },
                         placeholder = { Text("0") },
@@ -1185,7 +1184,7 @@ private fun ProductFormDialog(
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
-                        value = sellText,
+                        value = sellText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: sellText,
                         onValueChange = { sellText = it.filter { ch -> ch.isDigit() } },
                         label = { Text("Harga Jual*") },
                         singleLine = true,
@@ -1220,7 +1219,7 @@ private fun ProductFormDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             OutlinedTextField(
-                                value = wholesalePriceText,
+                                value = wholesalePriceText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: wholesalePriceText,
                                 onValueChange = { wholesalePriceText = it.filter { ch -> ch.isDigit() } },
                                 label = { Text("Harga Grosir") },
                                 placeholder = { Text("3100") },
@@ -1251,19 +1250,7 @@ private fun ProductFormDialog(
                     )
                 }
                 Text("Jenis Stok", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    PosConstants.UNITS.forEach { u ->
-                        FilterChip(
-                            selected = unit == u,
-                            onClick = { unit = u },
-                            label = { Text(u, maxLines = 1, softWrap = false) }
-                        )
-                    }
-                }
+                ScrollChipRow(PosConstants.UNITS, unit) { unit = it }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1346,19 +1333,7 @@ private fun RestockDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    PosConstants.UNITS.forEach { u ->
-                        FilterChip(
-                            selected = restockUnit.equals(u, ignoreCase = true),
-                            onClick = { restockUnit = u },
-                            label = { Text(u, maxLines = 1, softWrap = false) }
-                        )
-                    }
-                }
+                ScrollChipRow(PosConstants.UNITS, restockUnit) { restockUnit = it }
                 OutlinedTextField(
                     value = costText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: costText,
                     onValueChange = { costText = it.filter { ch -> ch.isDigit() } },

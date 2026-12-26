@@ -75,7 +75,6 @@ data class HeldCart(
 data class PosUiState(
     val isInitialized: Boolean = false,
     val currentUser: EmployeeEntity? = null,
-    val pinError: String? = null,
     val cart: List<CartItem> = emptyList(),
     val heldCarts: List<HeldCart> = emptyList(),
     val searchQuery: String = "",
@@ -146,7 +145,8 @@ class PosViewModel(
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
-            _uiState.update { it.copy(isInitialized = true) }
+            val user = repository.defaultUser()
+            _uiState.update { it.copy(isInitialized = true, currentUser = user) }
         }
     }
 
@@ -158,46 +158,6 @@ class PosViewModel(
         _uiState.update { it.copy(snackbarMessage = msg) }
     }
 
-    fun loginWithPin(pin: String) {
-        viewModelScope.launch {
-            val employee = repository.authenticateByPin(pin)
-            if (employee != null) {
-                repository.logActivity(employee.name, employee.role, "LOGIN", "Masuk ke aplikasi kasir")
-                _uiState.update {
-                    it.copy(
-                        currentUser = employee,
-                        pinError = null,
-                        snackbarMessage = "Selamat bekerja, ${employee.name}"
-                    )
-                }
-            } else {
-                _uiState.update {
-                    it.copy(pinError = "PIN tidak terdaftar atau akun nonaktif")
-                }
-            }
-        }
-    }
-
-    fun clearPinError() {
-        _uiState.update { it.copy(pinError = null) }
-    }
-
-    fun logoutEmployee() {
-        val current = _uiState.value.currentUser
-        if (current != null) {
-            viewModelScope.launch {
-                repository.logActivity(current.name, current.role, "LOGOUT", "Keluar dari sesi kasir")
-            }
-        }
-        _uiState.update {
-            it.copy(
-                currentUser = null,
-                cart = emptyList(),
-                pinError = null,
-                activeReceipt = null
-            )
-        }
-    }
 
     // --- POS / Kasir Actions ---
 
@@ -609,17 +569,16 @@ class PosViewModel(
 
     // --- Karyawan & Pengaturan ---
 
-    fun saveEmployee(existing: EmployeeEntity?, name: String, pin: String, role: String, active: Boolean) {
+    fun saveEmployee(existing: EmployeeEntity?, name: String, role: String, active: Boolean) {
         val actor = _uiState.value.currentUser ?: return
-        if (name.isBlank() || pin.length !in 4..6 || !pin.all { it.isDigit() }) {
-            showMessage("Nama wajib diisi dan PIN harus 4-6 digit angka")
+        if (name.isBlank()) {
+            showMessage("Nama wajib diisi")
             return
         }
-        val duplicatePin = employees.value.any { it.pin == pin && it.id != existing?.id && it.active }
-        if (duplicatePin) {
-            showMessage("PIN $pin sudah dipakai karyawan lain")
-            return
-        }
+        // PIN tidak dipakai lagi; nilai lama dipertahankan / dibuat unik internal
+        // hanya agar skema database, backup, dan sinkronisasi lama tetap kompatibel.
+        val pin = existing?.pin ?: generateSequence { (100000..999999).random().toString() }
+            .first { candidate -> employees.value.none { it.pin == candidate } }
         viewModelScope.launch {
             val emp = EmployeeEntity(
                 id = existing?.id ?: "emp_${UUID.randomUUID()}",
@@ -648,16 +607,6 @@ class PosViewModel(
         }
     }
 
-    fun setShowDemoAccounts(show: Boolean) {
-        viewModelScope.launch {
-            val current = settings.value
-            repository.updateSettings(current.copy(showDemoAccounts = show))
-            showMessage(
-                if (show) "Akun uji coba ditampilkan di layar login"
-                else "Akun uji coba disembunyikan dari layar login"
-            )
-        }
-    }
 
     fun setReportPeriod(period: ReportPeriod) {
         _uiState.update { it.copy(reportPeriod = period) }

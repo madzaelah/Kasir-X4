@@ -176,7 +176,7 @@ fun DashboardScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = if (settings.cloudSyncEnabled) "Mode Cloud Aktif" else "Mode Offline-First",
+                                    text = if (settings.cloudSyncEnabled) "Mode Cloud Aktif" else "Mode Offline",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White

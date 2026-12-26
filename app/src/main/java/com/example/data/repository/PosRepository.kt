@@ -74,8 +74,18 @@ class PosRepository(private val db: AppDatabase) {
         }
     }
 
-    suspend fun authenticateByPin(pin: String): EmployeeEntity? {
-        return db.employeeDao().findActiveByPin(pin)
+    // Tanpa PIN: sesi otomatis memakai Owner aktif (atau karyawan aktif pertama).
+    // Kolom pin di database dipertahankan agar data lama, backup, dan sinkronisasi tetap kompatibel.
+    suspend fun defaultUser(): EmployeeEntity {
+        val all = db.employeeDao().getAllEmployeesOnce()
+        val picked = all.firstOrNull { it.active && it.role == "OWNER" }
+            ?: all.firstOrNull { it.active }
+            ?: all.firstOrNull { it.role == "OWNER" }
+            ?: all.firstOrNull()
+        if (picked != null) return picked.copy(role = "OWNER", active = true)
+        val owner = SeedData.defaultEmployees(System.currentTimeMillis()).first()
+        db.employeeDao().upsertEmployee(owner)
+        return owner
     }
 
     suspend fun logActivity(actorName: String, actorRole: String, action: String, description: String) {

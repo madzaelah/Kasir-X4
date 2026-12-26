@@ -88,8 +88,7 @@ fun PengaturanScreen(
     onOpenConflictDialog: () -> Unit,
     onOpenGoogleSignIn: () -> Unit,
     onUpdateStoreInfo: (String, String, String) -> Unit,
-    onToggleDemoAccounts: (Boolean) -> Unit,
-    onSaveEmployee: (EmployeeEntity?, String, String, String, Boolean) -> Unit,
+    onSaveEmployee: (EmployeeEntity?, String, String, Boolean) -> Unit,
     onExportJson: suspend () -> String,
     onImportJson: (String) -> Unit,
     onNotify: (String) -> Unit
@@ -427,9 +426,8 @@ fun PengaturanScreen(
             }
         }
 
-        // 4. Manajemen Karyawan & Keamanan Login
+        // 4. Manajemen Karyawan
         item {
-            val hasDefaultOwnerPin = employees.any { it.role == "OWNER" && it.pin == "1234" && it.active }
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -449,43 +447,6 @@ fun PengaturanScreen(
                             Icon(Icons.Default.PersonAdd, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Tambah")
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(
-                                    text = "Tampilkan Akun Uji Coba di Layar Login",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = if (!hasDefaultOwnerPin) {
-                                        "Otomatis disembunyikan karena PIN default Owner (1234) sudah diganti."
-                                    } else {
-                                        "Otomatis hilang setelah PIN Owner (1234) diganti, atau matikan manual di sini."
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = hasDefaultOwnerPin && settings.showDemoAccounts,
-                                enabled = hasDefaultOwnerPin,
-                                onCheckedChange = onToggleDemoAccounts,
-                                modifier = Modifier.testTag("toggle_demo_accounts")
-                            )
                         }
                     }
 
@@ -519,12 +480,6 @@ fun PengaturanScreen(
                                             )
                                         }
                                     }
-                                    Text(
-                                        text = "PIN: ${emp.pin}",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontFamily = JetBrainsMono,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
                                 }
                                 IconButton(onClick = { editingEmployee = emp }) {
                                     Icon(Icons.Default.Edit, contentDescription = "Edit karyawan")
@@ -540,8 +495,8 @@ fun PengaturanScreen(
     if (showAddEmployee || editingEmployee != null) {
         EmployeeFormDialog(
             initial = editingEmployee,
-            onSave = { name, pin, role, active ->
-                onSaveEmployee(editingEmployee, name, pin, role, active)
+            onSave = { name, role, active ->
+                onSaveEmployee(editingEmployee, name, role, active)
                 showAddEmployee = false
                 editingEmployee = null
             },
@@ -556,11 +511,10 @@ fun PengaturanScreen(
 @Composable
 private fun EmployeeFormDialog(
     initial: EmployeeEntity?,
-    onSave: (name: String, pin: String, role: String, active: Boolean) -> Unit,
+    onSave: (name: String, role: String, active: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
-    var pin by remember { mutableStateOf(initial?.pin ?: "") }
     var role by remember { mutableStateOf(initial?.role ?: "KASIR") }
     var active by remember { mutableStateOf(initial?.active ?: true) }
 
@@ -574,17 +528,6 @@ private fun EmployeeFormDialog(
                     onValueChange = { name = it },
                     label = { Text("Nama Karyawan*") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { raw ->
-                        val digits = raw.filter { it.isDigit() }
-                        if (digits.length <= 6) pin = digits
-                    },
-                    label = { Text("PIN Login (4-6 digit)*") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Peran (Role)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -612,8 +555,8 @@ private fun EmployeeFormDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(name, pin, role, active) },
-                enabled = name.isNotBlank() && pin.length in 4..6
+                onClick = { onSave(name, role, active) },
+                enabled = name.isNotBlank()
             ) {
                 Text("Simpan")
             }

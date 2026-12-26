@@ -97,7 +97,6 @@ import com.example.ui.screens.KasirScreen
 import com.example.ui.screens.LaporanScreen
 import com.example.ui.screens.PengaturanScreen
 import com.example.ui.screens.PengeluaranScreen
-import com.example.ui.screens.PinLoginScreen
 import com.example.ui.screens.ProdukStokScreen
 import com.example.ui.screens.RiwayatScreen
 import com.example.ui.theme.AmberWarning
@@ -205,18 +204,11 @@ fun KasirSembakoApp() {
         return
     }
 
-    val currentUser = uiState.currentUser
-    if (currentUser == null) {
-        val hasDefaultOwnerPin = employees.any { it.role == "OWNER" && it.pin == "1234" && it.active }
-        val hasDefaultKasirPin = employees.any { it.role == "KASIR" && it.pin == "0000" && it.active }
-        PinLoginScreen(
-            storeName = settings.storeName,
-            pinError = uiState.pinError,
-            showDemoAccounts = settings.showDemoAccounts && hasDefaultOwnerPin,
-            showKasirDemoChip = hasDefaultKasirPin,
-            onClearError = viewModel::clearPinError,
-            onSubmitPin = viewModel::loginWithPin
-        )
+    // Tanpa PIN: langsung masuk sebagai Owner (sesi dibuat otomatis di ViewModel).
+    val currentUser = uiState.currentUser ?: run {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
         return
     }
 
@@ -525,7 +517,6 @@ fun KasirSembakoApp() {
                             onOpenConflictDialog = { showConflictDialog = true },
                             onOpenGoogleSignIn = { viewModel.setCloudSyncMode(true) },
                             onUpdateStoreInfo = viewModel::updateStoreInfo,
-                            onToggleDemoAccounts = viewModel::setShowDemoAccounts,
                             onSaveEmployee = viewModel::saveEmployee,
                             onExportJson = viewModel::exportBackupJson,
                             onImportJson = viewModel::importBackupJson,
@@ -740,21 +731,10 @@ fun KasirSembakoApp() {
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        showProfileDialog = false
-                        viewModel.logoutEmployee()
-                    },
-                    modifier = Modifier.testTag("logout_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Keluar / Ganti PIN")
+                Button(onClick = { showProfileDialog = false }) {
+                    Text("Tutup")
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showProfileDialog = false }) { Text("Tutup") }
-            }
         )
     }
 }

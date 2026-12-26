@@ -1102,7 +1102,7 @@ private fun ProductFormDialog(
                     OutlinedTextField(
                         value = stockText,
                         onValueChange = { stockText = it.replace(',', '.') },
-                        label = { Text("Stok Saat Ini") },
+                        label = { Text("Stok Saat Ini ($unit)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
@@ -1110,11 +1110,24 @@ private fun ProductFormDialog(
                     OutlinedTextField(
                         value = minStockText,
                         onValueChange = { minStockText = it.replace(',', '.') },
-                        label = { Text("Batas Min Stok") },
+                        label = { Text("Batas Min ($unit)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
+                }
+                Text("Jenis Stok", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PosConstants.UNITS.forEach { u ->
+                        FilterChip(
+                            selected = unit == u,
+                            onClick = { unit = u },
+                            label = { Text(u, maxLines = 1, softWrap = false) }
+                        )
+                    }
                 }
                 }
                 Row(

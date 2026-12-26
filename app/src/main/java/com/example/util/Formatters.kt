@@ -86,7 +86,7 @@ object PosConstants {
         "Lainnya"
     )
 
-    val UNITS = listOf("pcs", "pack", "renteng", "kg", "liter", "dus/karton")
+    val UNITS = listOf("pcs", "ball", "karton", "dus", "pack", "renteng", "kg", "liter", "botol")
 
     val EXPENSE_CATEGORIES = listOf("Operasional", "Kulakan/Stok", "Lainnya")
 

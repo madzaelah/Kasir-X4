@@ -1184,11 +1184,11 @@ private fun CartAndCheckoutPane(
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Subtotal", style = MaterialTheme.typography.bodyLarge)
+                    Text("Subtotal", style = MaterialTheme.typography.bodyMedium)
                     Text(Formatters.formatRupiah(subtotalAmount), fontFamily = JetBrainsMono, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Diskon", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("Diskon", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     FilterChip(selected = discountMode == "PERSEN", onClick = { discountMode = "PERSEN"; discountText = "" }, label = { Text("%", maxLines = 1, softWrap = false) })
                     FilterChip(selected = discountMode == "NOMINAL", onClick = { discountMode = "NOMINAL"; discountText = "" }, label = { Text("Rp", maxLines = 1, softWrap = false) })
                 }
@@ -1219,7 +1219,7 @@ private fun CartAndCheckoutPane(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Total Tagihan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Total Tagihan", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
                         text = Formatters.formatRupiah(totalAmount),
                         style = MaterialTheme.typography.titleLarge,
@@ -1285,7 +1285,7 @@ private fun CartAndCheckoutPane(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Kembalian", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text("Kembalian", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             Text(
                                 text = if (paidAmount >= totalAmount) Formatters.formatRupiah(changeAmount) else "Kurang ${Formatters.formatRupiah(totalAmount - paidAmount)}",
                                 style = MaterialTheme.typography.titleMedium,
@@ -1445,8 +1445,8 @@ private fun CartItemRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1460,7 +1460,7 @@ private fun CartItemRow(
                     ) {
                         Text(
                             text = item.product.name,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1486,8 +1486,8 @@ private fun CartItemRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "${Formatters.formatRupiah(item.effectiveUnitPrice)}/${item.product.unit}",
-                            style = MaterialTheme.typography.labelMedium,
+                            text = "${Formatters.formatQty(item.quantity)} ${item.orderUnit} × ${Formatters.formatRupiah(item.effectiveUnitPrice)}",
+                            style = MaterialTheme.typography.labelSmall,
                             fontFamily = JetBrainsMono,
                             color = if (item.isWholesaleApplied) EmeraldProfit else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (item.isWholesaleApplied) FontWeight.Bold else FontWeight.Normal
@@ -1503,7 +1503,7 @@ private fun CartItemRow(
                         }
                     }
                 }
-                IconButton(onClick = onRemove, modifier = Modifier.size(44.dp)) {
+                IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         contentDescription = "Hapus item",
@@ -1526,7 +1526,7 @@ private fun CartItemRow(
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clickable { onDecrement() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -1538,12 +1538,12 @@ private fun CartItemRow(
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier
-                            .height(44.dp)
+                            .height(40.dp)
                             .clickable { onEditQtyClick() }
                     ) {
                         Text(
                             text = "${Formatters.formatQty(item.quantity)} ${item.orderUnit}",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1553,7 +1553,7 @@ private fun CartItemRow(
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(40.dp)
                             .clickable { onIncrement() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -1563,7 +1563,7 @@ private fun CartItemRow(
                 }
                 Text(
                     text = Formatters.formatRupiah(item.subtotal),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     fontFamily = JetBrainsMono,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

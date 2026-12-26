@@ -162,13 +162,14 @@ class PosRepository(private val db: AppDatabase) {
         paymentMethod: String,
         paidAmount: Long,
         customerNameInput: String,
-        cashier: EmployeeEntity
+        cashier: EmployeeEntity,
+        discountAmount: Long = 0L
     ): Result<Pair<TransactionEntity, List<TransactionItemEntity>>> = withContext(Dispatchers.IO) {
         try {
             val now = System.currentTimeMillis()
             val txId = "tx_${UUID.randomUUID()}"
             val invoiceNumber = "INV-${Formatters.formatInvoiceDate(now)}-${(now % 10000).toString().padStart(4, '0')}"
-            val totalAmount = cartItems.sumOf { it.subtotal }
+            val totalAmount = (cartItems.sumOf { it.subtotal } - discountAmount.coerceIn(0L, cartItems.sumOf { it.subtotal })).coerceAtLeast(0L)
             val totalCost = cartItems.sumOf { (it.product.costPrice * it.quantity).roundToLong() }
             val changeAmount = if (paymentMethod == "TUNAI") (paidAmount - totalAmount).coerceAtLeast(0L) else 0L
             val actualPaid = when (paymentMethod) {

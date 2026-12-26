@@ -364,7 +364,8 @@ class PosViewModel(
     fun checkout(
         paymentMethod: String,
         paidAmount: Long,
-        customerName: String
+        customerName: String,
+        discountAmount: Long = 0L
     ) {
         val cashier = _uiState.value.currentUser ?: return
         val cart = _uiState.value.cart
@@ -372,7 +373,7 @@ class PosViewModel(
             showMessage("Keranjang belanja masih kosong")
             return
         }
-        val total = cart.sumOf { it.subtotal }
+        val total = (cart.sumOf { it.subtotal } - discountAmount.coerceIn(0L, cart.sumOf { it.subtotal })).coerceAtLeast(0L)
         if (paymentMethod == "TUNAI" && paidAmount < total) {
             showMessage("Uang tunai kurang dari total belanja")
             return
@@ -388,7 +389,8 @@ class PosViewModel(
                 paymentMethod = paymentMethod,
                 paidAmount = paidAmount,
                 customerNameInput = customerName,
-                cashier = cashier
+                cashier = cashier,
+                discountAmount = discountAmount
             )
             result.onSuccess { (tx, items) ->
                 _uiState.update {

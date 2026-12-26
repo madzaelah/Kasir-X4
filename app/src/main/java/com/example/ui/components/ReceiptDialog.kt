@@ -245,6 +245,12 @@ fun ReceiptDialog(
                         }
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        val receiptSubtotal = receipt.items.sumOf { it.subtotal }
+                        val receiptDiscount = (receiptSubtotal - receipt.transaction.totalAmount).coerceAtLeast(0L)
+                        if (receiptDiscount > 0L) {
+                            ReceiptMetaRow("Subtotal", Formatters.formatRupiah(receiptSubtotal))
+                            ReceiptMetaRow("Diskon", "-" + Formatters.formatRupiah(receiptDiscount))
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween

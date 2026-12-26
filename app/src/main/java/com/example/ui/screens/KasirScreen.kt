@@ -124,7 +124,7 @@ fun KasirScreen(
     onResumeHeldCart: (String) -> Unit,
     onDiscardHeldCart: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    onCheckout: (paymentMethod: String, paidAmount: Long, customerName: String) -> Unit
+    onCheckout: (paymentMethod: String, paidAmount: Long, customerName: String, discountAmount: Long) -> Unit
 ) {
     var showScanner by remember { mutableStateOf(false) }
     var showFoodScanner by remember { mutableStateOf(false) }
@@ -325,8 +325,8 @@ fun KasirScreen(
                     onHoldCart("")
                     showMobileCartSheet = false
                 },
-                onCheckout = { method, paid, customer ->
-                    onCheckout(method, paid, customer)
+                onCheckout = { method, paid, customer, discount ->
+                    onCheckout(method, paid, customer, discount)
                     showMobileCartSheet = false
                 },
                 modifier = Modifier
@@ -988,14 +988,22 @@ private fun CartAndCheckoutPane(
     onRemove: (String) -> Unit,
     onClearCart: () -> Unit,
     onHoldCart: () -> Unit,
-    onCheckout: (paymentMethod: String, paidAmount: Long, customerName: String) -> Unit,
+    onCheckout: (paymentMethod: String, paidAmount: Long, customerName: String, discountAmount: Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var paymentMethod by remember { mutableStateOf("TUNAI") }
     var cashInputText by remember { mutableStateOf("") }
     var customerNameInput by remember { mutableStateOf("") }
+    var discountMode by remember { mutableStateOf("PERSEN") }
+    var discountText by remember { mutableStateOf("") }
 
-    val totalAmount = cart.sumOf { it.subtotal }
+    val subtotalAmount = cart.sumOf { it.subtotal }
+    val discountAmount = run {
+        val raw = discountText.filter { it.isDigit() }.toLongOrNull() ?: 0L
+        val calc = if (discountMode == "PERSEN") subtotalAmount * raw.coerceIn(0L, 100L) / 100L else raw
+        calc.coerceIn(0L, subtotalAmount)
+    }
+    val totalAmount = subtotalAmount - discountAmount
     val totalSavings = cart.sumOf { it.wholesaleSavings }
     val paidAmount = cashInputText.filter { it.isDigit() }.toLongOrNull() ?: 0L
     val changeAmount = (paidAmount - totalAmount).coerceAtLeast(0L)
@@ -1128,6 +1136,37 @@ private fun CartAndCheckoutPane(
                     }
                 }
 
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Subtotal", style = MaterialTheme.typography.bodyLarge)
+                    Text(Formatters.formatRupiah(subtotalAmount), fontFamily = JetBrainsMono, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Diskon", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    FilterChip(selected = discountMode == "PERSEN", onClick = { discountMode = "PERSEN"; discountText = "" }, label = { Text("%", maxLines = 1, softWrap = false) })
+                    FilterChip(selected = discountMode == "NOMINAL", onClick = { discountMode = "NOMINAL"; discountText = "" }, label = { Text("Rp", maxLines = 1, softWrap = false) })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = discountText,
+                        onValueChange = { discountText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text(if (discountMode == "PERSEN") "Diskon (%)" else "Diskon (Rp)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (discountMode == "PERSEN") {
+                        listOf(5L, 10L, 20L).forEach { pct ->
+                            FilterChip(selected = discountText == pct.toString(), onClick = { discountText = pct.toString() }, label = { Text("$pct%", maxLines = 1, softWrap = false) })
+                        }
+                    }
+                }
+                if (discountAmount > 0L) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Potongan", style = MaterialTheme.typography.bodyLarge, color = EmeraldProfit)
+                        Text("-" + Formatters.formatRupiah(discountAmount), fontFamily = JetBrainsMono, fontWeight = FontWeight.Bold, color = EmeraldProfit, maxLines = 1, softWrap = false)
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1182,7 +1221,7 @@ private fun CartAndCheckoutPane(
                                 contentPadding = PaddingValues(horizontal = 10.dp),
                                 modifier = Modifier.height(44.dp)
                             ) {
-                                Text("Uang Pas", style = MaterialTheme.typography.labelMedium)
+                                Text("Uang Pas", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                             }
                             listOf(10000L, 20000L, 50000L, 100000L).forEach { nominal ->
                                 OutlinedButton(
@@ -1190,7 +1229,7 @@ private fun CartAndCheckoutPane(
                                     contentPadding = PaddingValues(horizontal = 10.dp),
                                     modifier = Modifier.height(44.dp)
                                 ) {
-                                    Text(Formatters.formatRupiah(nominal), style = MaterialTheme.typography.labelMedium)
+                                    Text(Formatters.formatRupiah(nominal), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -1249,10 +1288,12 @@ private fun CartAndCheckoutPane(
                         onCheckout(
                             paymentMethod,
                             if (paymentMethod == "TUNAI") paidAmount else totalAmount,
-                            customerNameInput
+                            customerNameInput,
+                            discountAmount
                         )
                         cashInputText = ""
                         customerNameInput = ""
+                        discountText = ""
                     },
                     enabled = canPay,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
@@ -1472,7 +1513,9 @@ private fun CartItemRow(
                     text = Formatters.formatRupiah(item.subtotal),
                     style = MaterialTheme.typography.titleSmall,
                     fontFamily = JetBrainsMono,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

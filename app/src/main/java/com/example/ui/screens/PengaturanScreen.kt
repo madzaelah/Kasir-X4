@@ -229,12 +229,12 @@ fun PengaturanScreen(
                             )
                             Column {
                                 Text(
-                                    text = if (settings.cloudSyncEnabled) "Mode Cloud (Firestore + Lokal)" else "Mode Offline (Penyimpanan Lokal)",
+                                    text = if (settings.cloudSyncEnabled) "Mode Cloud" else "Mode Offline",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = if (settings.cloudSyncEnabled) "Data tersimpan lokal & tersinkron ke cloud" else "100% offline di perangkat tanpa internet",
+                                    text = if (settings.cloudSyncEnabled) "Data tersinkron ke cloud" else "Data di HP ini saja",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

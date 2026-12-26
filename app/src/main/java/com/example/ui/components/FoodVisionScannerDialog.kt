@@ -80,6 +80,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -374,6 +375,7 @@ fun FoodVisionScannerDialog(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
                                 },
+                                contentPadding = PaddingValues(horizontal = 4.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -381,10 +383,11 @@ fun FoodVisionScannerDialog(
                             ) {
                                 Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Dari Galeri")
+                                Text("Dari Galeri", fontSize = 13.sp, maxLines = 1, softWrap = false)
                             }
                             OutlinedButton(
                                 onClick = onSwitchToBarcode,
+                                contentPadding = PaddingValues(horizontal = 4.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -392,7 +395,7 @@ fun FoodVisionScannerDialog(
                             ) {
                                 Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Scan Barcode")
+                                Text("Scan Barcode", fontSize = 13.sp, maxLines = 1, softWrap = false)
                             }
                         }
                     }

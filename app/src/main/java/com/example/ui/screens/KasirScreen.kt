@@ -263,7 +263,8 @@ fun KasirScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
                                     shape = CircleShape,
@@ -281,7 +282,7 @@ fun KasirScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = "$totalItemCount produk • Ketuk untuk bayar",
+                                        text = "$totalItemCount produk • Bayar",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold
@@ -306,7 +307,9 @@ fun KasirScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontFamily = JetBrainsMono,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -629,7 +632,7 @@ private fun CatalogPane(
                 ) {
                     Icon(Icons.Default.CameraAlt, contentDescription = "Foto Tanpa Barcode", modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Foto Tanpa Barcode", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Foto Produk", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -744,7 +747,7 @@ private fun SearchBarField(
         onValueChange = onSearchChange,
         placeholder = {
             Text(
-                text = "Cari nama barang atau barcode...",
+                text = "Cari barang / barcode",
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -911,7 +914,9 @@ private fun PosProductCard(
                     ) {
                         Text(
                             text = Formatters.formatRupiah(product.sellPrice),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                             fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -919,6 +924,8 @@ private fun PosProductCard(
                         Text(
                             text = "/${product.unit}",
                             style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            softWrap = false,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 2.dp)
                         )
@@ -953,7 +960,9 @@ private fun PosProductCard(
                     }
                     Text(
                         text = "${Formatters.formatQty(qtyInCart)} ${product.unit}",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        softWrap = false,
                         fontFamily = JetBrainsMono,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer

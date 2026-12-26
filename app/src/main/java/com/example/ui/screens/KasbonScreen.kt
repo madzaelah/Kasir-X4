@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.entity.KasbonCustomerEntity
 import com.example.data.local.entity.KasbonPaymentEntity
 import com.example.data.local.entity.TransactionEntity
@@ -192,11 +193,10 @@ fun KasbonScreen(
                             ) {
                                 OutlinedButton(
                                     onClick = { historyTarget = cust },
-                                    modifier = Modifier.weight(1f)
+                                    contentPadding = PaddingValues(horizontal = 4.dp),
+                                    modifier = Modifier.weight(1f).height(44.dp)
                                 ) {
-                                    Icon(Icons.Default.History, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Riwayat")
+                                    Text("Riwayat", fontSize = 13.sp, maxLines = 1, softWrap = false)
                                 }
                                 if (hasDebt) {
                                     OutlinedButton(
@@ -211,16 +211,16 @@ fun KasbonScreen(
                                                     "Ingatkan Kasbon"))
                                             }
                                         },
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("Ingatkan", maxLines = 1, softWrap = false) }
+                                        contentPadding = PaddingValues(horizontal = 4.dp),
+                                        modifier = Modifier.weight(1f).height(44.dp)
+                                    ) { Text("Ingatkan", fontSize = 13.sp, maxLines = 1, softWrap = false) }
                                     Button(
                                         onClick = { payTarget = cust },
                                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldProfit),
-                                        modifier = Modifier.weight(1f)
+                                        contentPadding = PaddingValues(horizontal = 4.dp),
+                                        modifier = Modifier.weight(1f).height(44.dp)
                                     ) {
-                                        Icon(Icons.Default.Payments, contentDescription = null)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Cicil / Lunas")
+                                        Text("Cicil/Lunas", fontSize = 13.sp, maxLines = 1, softWrap = false)
                                     }
                                 }
                             }

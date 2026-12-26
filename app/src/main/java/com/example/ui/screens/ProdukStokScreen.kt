@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +56,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -193,17 +195,14 @@ fun ProdukStokScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TabRow(selectedTabIndex = activeTab) {
-                Tab(
-                    selected = activeTab == 0,
-                    onClick = { activeTab = 0 },
-                    text = { Text("Daftar Produk (${products.size})") }
-                )
-                Tab(
-                    selected = activeTab == 1,
-                    onClick = { activeTab = 1 },
-                    text = { Text("Riwayat Stok Masuk") }
-                )
+            ScrollableTabRow(selectedTabIndex = activeTab, edgePadding = 8.dp) {
+                listOf("Produk (${products.size})", "Kulakan", "Import", "Harga", "Riwayat").forEachIndexed { idx, label ->
+                    Tab(
+                        selected = activeTab == idx,
+                        onClick = { activeTab = idx },
+                        text = { Text(label, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                    )
+                }
             }
 
             if (activeTab == 0) {
@@ -226,7 +225,7 @@ fun ProdukStokScreen(
                             ) {
                                 Icon(Icons.Default.Warning, contentDescription = "Peringatan Stok", tint = RoseDanger)
                                 Text(
-                                    text = "Perhatian: $zeroCount barang stok 0 (habis), $lowCount barang stok menipis.",
+                                    text = "Habis $zeroCount • Menipis $lowCount",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = RoseDanger
@@ -238,7 +237,7 @@ fun ProdukStokScreen(
                     OutlinedTextField(
                         value = search,
                         onValueChange = { search = it },
-                        placeholder = { Text("Cari produk atau barcode...") },
+                        placeholder = { Text("Cari barang / barcode") },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -281,41 +280,9 @@ fun ProdukStokScreen(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                val low = products.filter { it.stock <= it.minStock }
-                                val text = if (low.isEmpty()) "Stok aman, tidak ada yang perlu kulakan." else
-                                    "Daftar Kulakan:\n" + low.joinToString("\n") { "- ${it.name}: sisa ${Formatters.formatQty(it.stock)} ${it.unit}" }
-                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = "text/plain"; setPackage("com.whatsapp"); putExtra(android.content.Intent.EXTRA_TEXT, text)
-                                }
-                                try { context.startActivity(intent) } catch (_: Exception) {
-                                    context.startActivity(android.content.Intent.createChooser(
-                                        android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text) },
-                                        "Bagikan Daftar Kulakan"))
-                                }
-                            },
-                            modifier = Modifier.weight(1f).height(48.dp)
-                        ) { Text("Daftar Kulakan", maxLines = 1, softWrap = false) }
-                        OutlinedButton(
-                            onClick = { showBulkPrice = true },
-                            modifier = Modifier.weight(1f).height(48.dp)
-                        ) { Text("Ubah Harga Massal", maxLines = 1, softWrap = false) }
-                    }
-
-                    OutlinedButton(
-                        onClick = { showImportInfo = true },
-                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("import_products_button")
-                    ) {
-                        Icon(Icons.Default.FileUpload, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Import Produk (Excel/CSV)", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                    }
-
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 104.dp),
+                        contentPadding = PaddingValues(bottom = 120.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         items(filteredProducts, key = { it.id }) { p ->
@@ -331,6 +298,97 @@ fun ProdukStokScreen(
                             )
                         }
                     }
+                }
+            } else if (activeTab == 1) {
+                val low = products.filter { it.stock <= it.minStock }.sortedBy { it.stock }
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = if (low.isEmpty()) "Stok aman, tidak ada yang perlu kulakan." else "${low.size} barang perlu kulakan",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Button(
+                        onClick = {
+                            val text = if (low.isEmpty()) "Stok aman, tidak ada yang perlu kulakan." else
+                                "Daftar Kulakan:\n" + low.joinToString("\n") { "- ${it.name}: sisa ${Formatters.formatQty(it.stock)} ${it.unit}" }
+                            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"; setPackage("com.whatsapp"); putExtra(android.content.Intent.EXTRA_TEXT, text)
+                            }
+                            try { context.startActivity(intent) } catch (_: Exception) {
+                                context.startActivity(android.content.Intent.createChooser(
+                                    android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text) },
+                                    "Bagikan Daftar Kulakan"))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("Kirim Daftar Kulakan ke WhatsApp", maxLines = 1, softWrap = false) }
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                        items(low, key = { it.id }) { prod ->
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(prod.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2)
+                                    Text(
+                                        text = "Sisa ${Formatters.formatQty(prod.stock)} ${prod.unit}",
+                                        color = RoseDanger,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (activeTab == 2) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Import dari Distributor", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Pilih file Excel (.xlsx) atau CSV dari distributor. Produk lama tidak dihapus, ada pratinjau sebelum disimpan.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { showImportInfo = true },
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("import_products_button")
+                    ) {
+                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Import Produk (Excel/CSV)", maxLines = 1, softWrap = false)
+                    }
+                    OutlinedButton(
+                        onClick = { sampleLauncher.launch("contoh-import-produk.csv") },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("Unduh Contoh File", maxLines = 1, softWrap = false) }
+                }
+            } else if (activeTab == 3) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Ubah Harga Massal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Naikkan atau turunkan harga satu kategori sekaligus, persen atau nominal. Ada pratinjau sebelum disimpan.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { showBulkPrice = true },
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                    ) { Text("Ubah Harga Massal", maxLines = 1, softWrap = false) }
                 }
             } else {
                 LazyColumn(
@@ -760,6 +818,7 @@ private fun ProductManageCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProductFormDialog(
     initial: ProductEntity?,
@@ -1069,8 +1128,8 @@ private fun ProductFormDialog(
                     OutlinedTextField(
                         value = barcode,
                         onValueChange = { barcode = it },
-                        label = { Text("Barcode / SKU (Opsional)") },
-                        placeholder = { Text("Kosongkan jika tanpa barcode") },
+                        label = { Text("Barcode/SKU") },
+                        placeholder = { Text("Opsional") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -1086,11 +1145,10 @@ private fun ProductFormDialog(
                 }
 
                 Text("Kategori", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PosConstants.CATEGORIES.forEach { cat ->
                         FilterChip(
@@ -1102,11 +1160,10 @@ private fun ProductFormDialog(
                 }
 
                 Text("Satuan", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PosConstants.UNITS.forEach { u ->
                         FilterChip(
@@ -1121,7 +1178,7 @@ private fun ProductFormDialog(
                     OutlinedTextField(
                         value = costText,
                         onValueChange = { costText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Harga Modal (Rp)") },
+                        label = { Text("Harga Modal") },
                         placeholder = { Text("0") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1147,7 +1204,7 @@ private fun ProductFormDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Harga Grosir Bertingkat (Opsional)",
+                            text = "Harga Grosir (Opsional)",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = EmeraldProfit
@@ -1156,7 +1213,7 @@ private fun ProductFormDialog(
                             OutlinedTextField(
                                 value = minWholesaleText,
                                 onValueChange = { minWholesaleText = it.replace(',', '.') },
-                                label = { Text("Min Beli Grosir") },
+                                label = { Text("Min Grosir") },
                                 placeholder = { Text("10") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -1165,7 +1222,7 @@ private fun ProductFormDialog(
                             OutlinedTextField(
                                 value = wholesalePriceText,
                                 onValueChange = { wholesalePriceText = it.filter { ch -> ch.isDigit() } },
-                                label = { Text("Harga Grosir/Satuan") },
+                                label = { Text("Harga Grosir") },
                                 placeholder = { Text("3100") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1194,9 +1251,10 @@ private fun ProductFormDialog(
                     )
                 }
                 Text("Jenis Stok", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PosConstants.UNITS.forEach { u ->
                         FilterChip(
@@ -1261,6 +1319,7 @@ private fun ProductFormDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RestockDialog(
     product: ProductEntity,
@@ -1287,9 +1346,10 @@ private fun RestockDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PosConstants.UNITS.forEach { u ->
                         FilterChip(

@@ -118,7 +118,10 @@ fun ProdukStokScreen(
         wholesalePrice: Long,
         stock: Double,
         minStock: Double,
-        photoPath: String
+        photoPath: String,
+        packUnit: String,
+        packQty: Double,
+        packPrice: Long
     ) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
     onRestockProduct: (ProductEntity, Double, Long, String, String) -> Unit,
@@ -594,7 +597,7 @@ fun ProdukStokScreen(
             photoAiState = newProductPhotoState,
             onAnalyzePhoto = onAnalyzeProductPhoto,
             onResetPhotoAi = onResetProductPhotoState,
-            onSave = { name, barcode, category, unit, cost, sell, minW, priceW, stock, minStock, photoPath ->
+            onSave = { name, barcode, category, unit, cost, sell, minW, priceW, stock, minStock, photoPath, packUnit, packQty, packPrice ->
                 onSaveProduct(
                     editingProduct?.id,
                     name,
@@ -607,7 +610,10 @@ fun ProdukStokScreen(
                     priceW,
                     stock,
                     minStock,
-                    photoPath
+                    photoPath,
+                    packUnit,
+                    packQty,
+                    packPrice
                 )
                 onResetProductPhotoState()
                 startAddWithPhoto = false
@@ -665,7 +671,7 @@ fun ProdukStokScreen(
                 Button(
                     onClick = {
                         targets.forEach { prod ->
-                            onSaveProduct(prod.id, prod.name, prod.barcode, prod.category, prod.unit, prod.costPrice, newPrice(prod.sellPrice), prod.minWholesaleQty, prod.wholesalePrice, prod.stock, prod.minStock, prod.photoPath)
+                            onSaveProduct(prod.id, prod.name, prod.barcode, prod.category, prod.unit, prod.costPrice, newPrice(prod.sellPrice), prod.minWholesaleQty, prod.wholesalePrice, prod.stock, prod.minStock, prod.photoPath, prod.packUnit, prod.packQty, prod.packPrice)
                         }
                         showBulkPrice = false
                     },
@@ -875,7 +881,10 @@ private fun ProductFormDialog(
         wholesalePrice: Long,
         stock: Double,
         minStock: Double,
-        photoPath: String
+        photoPath: String,
+        packUnit: String,
+        packQty: Double,
+        packPrice: Long
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -887,6 +896,9 @@ private fun ProductFormDialog(
     var category by remember { mutableStateOf(initial?.category ?: PosConstants.CATEGORIES.first()) }
     var unit by remember { mutableStateOf(initial?.unit ?: PosConstants.UNITS.first()) }
     var photoPath by remember { mutableStateOf(initial?.photoPath ?: "") }
+    var packUnit by remember { mutableStateOf(initial?.packUnit?.ifBlank { "karton" } ?: "karton") }
+    var packQtyText by remember { mutableStateOf(if (initial != null && initial.packQty > 0.0) initial.packQty.toString().removeSuffix(".0") else "") }
+    var packPriceText by remember { mutableStateOf(if (initial != null && initial.packPrice > 0L) initial.packPrice.toString() else "") }
     var costText by remember { mutableStateOf(initial?.costPrice?.toString() ?: "") }
     var sellText by remember { mutableStateOf(initial?.sellPrice?.toString() ?: "") }
     var minWholesaleText by remember {
@@ -1266,6 +1278,28 @@ private fun ProductFormDialog(
                 }
                 Text("Jenis Stok", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 ScrollChipRow(PosConstants.UNITS, unit) { unit = it }
+                Text("Kemasan (Opsional)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                ScrollChipRow(listOf("karton", "dus", "ball", "pack", "renteng"), packUnit) { packUnit = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = packQtyText,
+                        onValueChange = { packQtyText = it.replace(',', '.') },
+                        label = { Text("Isi per $packUnit ($unit)") },
+                        placeholder = { Text("Contoh: 24") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = packPriceText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: packPriceText,
+                        onValueChange = { packPriceText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Harga per $packUnit") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text("Kosongkan bila tidak jual per kemasan. Stok tetap dihitung per $unit.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1285,7 +1319,10 @@ private fun ProductFormDialog(
                             val stk = stockText.toDoubleOrNull() ?: 0.0
                             val minStk = minStockText.toDoubleOrNull() ?: 0.0
                             if (name.isNotBlank() && sell > 0L) {
-                                onSave(name, barcode, category, unit, cost, sell, minW, priceW, stk, minStk, photoPath)
+                                onSave(name, barcode, category, unit, cost, sell, minW, priceW, stk, minStk, photoPath,
+                                    if ((packQtyText.toDoubleOrNull() ?: 0.0) > 0.0) packUnit else "",
+                                    packQtyText.toDoubleOrNull() ?: 0.0,
+                                    packPriceText.toLongOrNull() ?: 0L)
                             }
                         },
                         enabled = name.isNotBlank() && (sellText.toLongOrNull() ?: 0L) > 0L,

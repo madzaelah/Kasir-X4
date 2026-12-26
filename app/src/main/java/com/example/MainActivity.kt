@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.CreditScore
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EditNote
@@ -120,7 +121,7 @@ enum class PosDestination(
     PENGELUARAN("Pengeluaran Toko", "Biaya", Icons.Default.ReceiptLong, false),
     LAPORAN("Laporan Keuangan", "Laporan", Icons.Default.Assessment, true),
     RIWAYAT("Transaksi & Log", "Transaksi", Icons.Default.History, false),
-    PENGATURAN("Pengaturan Toko", "Pengaturan", Icons.Default.Settings, true)
+    PENGATURAN("Lainnya", "Lainnya", Icons.Default.Menu, true)
 }
 
 class MainActivity : ComponentActivity() {
@@ -255,25 +256,13 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
     }
 
     // 5 bottom tabs modeled cleanly after Area Kasir (Dashboard, Transaksi, elevated Kasir center, Produk/Kasbon, Pengaturan/Biaya)
-    val phoneNavItems = remember(isOwner) {
-        if (isOwner) {
-            listOf(
-                PosDestination.DASHBOARD,
-                PosDestination.RIWAYAT,
-                PosDestination.KASIR,
-                PosDestination.PRODUK,
-                PosDestination.PENGATURAN
-            )
-        } else {
-            listOf(
-                PosDestination.DASHBOARD,
-                PosDestination.RIWAYAT,
-                PosDestination.KASIR,
-                PosDestination.KASBON,
-                PosDestination.PENGELUARAN
-            )
-        }
-    }
+    val phoneNavItems = listOf(
+        PosDestination.KASIR,
+        PosDestination.PRODUK,
+        PosDestination.KASBON,
+        PosDestination.LAPORAN,
+        PosDestination.PENGATURAN
+    )
 
     val railItems = remember(isOwner) {
         PosDestination.entries.filter { isOwner || !it.ownerOnly }

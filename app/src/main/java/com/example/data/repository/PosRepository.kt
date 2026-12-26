@@ -36,8 +36,18 @@ data class CartItem(
             product.wholesalePrice > 0L &&
             quantity >= product.minWholesaleQty
 
+    val isPackUnit: Boolean
+        get() = product.packQty > 0.0 && product.packUnit.isNotBlank() &&
+            orderUnit.equals(product.packUnit, ignoreCase = true) &&
+            !orderUnit.equals(product.unit, ignoreCase = true)
+    val stockDelta: Double
+        get() = if (isPackUnit) quantity * product.packQty else quantity
     val effectiveUnitPrice: Long
-        get() = if (isWholesaleApplied || (isBulkUnit && product.wholesalePrice > 0L)) product.wholesalePrice else product.sellPrice
+        get() = when {
+            isPackUnit && product.packPrice > 0L -> product.packPrice
+            isWholesaleApplied || (isBulkUnit && product.wholesalePrice > 0L) -> product.wholesalePrice
+            else -> product.sellPrice
+        }
 
     val subtotal: Long
         get() = (effectiveUnitPrice * quantity).roundToLong()
@@ -132,8 +142,10 @@ class PosRepository(private val db: AppDatabase) {
         val now = System.currentTimeMillis()
         db.withTransaction {
             val latest = db.productDao().getProductById(product.id) ?: product
+            val baseQty = if (latest.packQty > 0.0 && unit.equals(latest.packUnit, ignoreCase = true) &&
+                !unit.equals(latest.unit, ignoreCase = true)) addedQty * latest.packQty else addedQty
             val updated = latest.copy(
-                stock = latest.stock + addedQty,
+                stock = latest.stock + baseQty,
                 costPrice = if (costPerUnit > 0L) costPerUnit else latest.costPrice,
                 updatedAtMillis = now
             )
@@ -144,8 +156,8 @@ class PosRepository(private val db: AppDatabase) {
                     productId = latest.id,
                     productName = latest.name,
                     type = "RESTOCK",
-                    quantityDelta = addedQty,
-                    unit = unit,
+                    quantityDelta = baseQty,
+                    unit = latest.unit,
                     costPerUnit = costPerUnit,
                     supplierOrNote = supplierOrNote.ifBlank { "Kulakan rutin" },
                     actorName = actor.name,
@@ -174,7 +186,7 @@ class PosRepository(private val db: AppDatabase) {
             val txId = "tx_${UUID.randomUUID()}"
             val invoiceNumber = "INV-${Formatters.formatInvoiceDate(now)}-${(now % 10000).toString().padStart(4, '0')}"
             val totalAmount = (cartItems.sumOf { it.subtotal } - discountAmount.coerceIn(0L, cartItems.sumOf { it.subtotal })).coerceAtLeast(0L)
-            val totalCost = cartItems.sumOf { (it.product.costPrice * it.quantity).roundToLong() }
+            val totalCost = cartItems.sumOf { (it.product.costPrice * it.stockDelta).roundToLong() }
             val changeAmount = if (paymentMethod == "TUNAI") (paidAmount - totalAmount).coerceAtLeast(0L) else 0L
             val actualPaid = when (paymentMethod) {
                 "TUNAI" -> paidAmount
@@ -252,7 +264,7 @@ class PosRepository(private val db: AppDatabase) {
 
                 cartItems.forEach { item ->
                     val latest = db.productDao().getProductById(item.product.id) ?: item.product
-                    val newStock = (latest.stock - item.quantity).coerceAtLeast(0.0)
+                    val newStock = (latest.stock - item.stockDelta).coerceAtLeast(0.0)
                     db.productDao().upsertProduct(
                         latest.copy(stock = newStock, updatedAtMillis = now)
                     )
@@ -262,8 +274,8 @@ class PosRepository(private val db: AppDatabase) {
                             productId = latest.id,
                             productName = latest.name,
                             type = "SALE",
-                            quantityDelta = -item.quantity,
-                            unit = item.orderUnit,
+                            quantityDelta = -item.stockDelta,
+                            unit = latest.unit,
                             costPerUnit = latest.costPrice,
                             supplierOrNote = "Penjualan $invoiceNumber",
                             actorName = cashier.name,

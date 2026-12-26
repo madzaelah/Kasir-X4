@@ -438,7 +438,10 @@ class PosViewModel(
         wholesalePrice: Long,
         stock: Double,
         minStock: Double,
-        photoPath: String = ""
+        photoPath: String = "",
+        packUnit: String = "",
+        packQty: Double = 0.0,
+        packPrice: Long = 0L
     ) {
         val actor = _uiState.value.currentUser ?: return
         viewModelScope.launch {
@@ -455,6 +458,9 @@ class PosViewModel(
                 stock = stock.coerceAtLeast(0.0),
                 minStock = minStock.coerceAtLeast(0.0),
                 photoPath = photoPath.trim(),
+                packUnit = packUnit.trim(),
+                packQty = packQty.coerceAtLeast(0.0),
+                packPrice = packPrice.coerceAtLeast(0L),
                 active = true
             )
             repository.saveProduct(entity, actor)
@@ -494,6 +500,9 @@ class PosViewModel(
                     stock = row.stock.coerceAtLeast(0.0),
                     minStock = row.minStock.coerceAtLeast(0.0),
                     photoPath = existing?.photoPath ?: "",
+                    packUnit = existing?.packUnit ?: "",
+                    packQty = existing?.packQty ?: 0.0,
+                    packPrice = existing?.packPrice ?: 0L,
                     active = true
                 )
                 repository.saveProduct(entity, actor)

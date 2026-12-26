@@ -18,6 +18,9 @@ data class ProductEntity(
     val stock: Double,
     val minStock: Double,
     val photoPath: String = "",
+    val packUnit: String = "",
+    val packQty: Double = 0.0,
+    val packPrice: Long = 0L,
     val active: Boolean = true,
     val updatedAtMillis: Long = System.currentTimeMillis()
 )

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PriceChange
 import androidx.compose.material.icons.filled.FileUpload
@@ -173,12 +174,12 @@ fun PengaturanScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    Text("Menu Toko", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    Text("Riwayat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                     listOf(
                         Triple(Icons.Default.History, "Riwayat Transaksi") { onOpenRiwayatTransaksi() },
                         Triple(Icons.Default.Inventory, "Riwayat Stok") { onOpenProdukSection("RIWAYAT_STOK") },
-                        Triple(Icons.Default.ShoppingCart, "Daftar Kulakan") { onOpenProdukSection("KULAKAN") },
-                        Triple(Icons.Default.FileUpload, "Import File") { onOpenProdukSection("IMPORT") },
+                        Triple(Icons.Default.ShoppingCart, "Stok & Data: Daftar Kulakan") { onOpenProdukSection("KULAKAN") },
+                        Triple(Icons.Default.FileUpload, "Import Produk (Excel/CSV)") { onOpenProdukSection("IMPORT") },
                         Triple(Icons.Default.PriceChange, "Ubah Harga Massal") { onOpenProdukSection("HARGA") }
                     ).forEach { (icon, label, action) ->
                         Row(

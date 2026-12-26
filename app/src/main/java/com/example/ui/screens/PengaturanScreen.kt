@@ -100,8 +100,6 @@ fun PengaturanScreen(
     var storeName by remember(settings.storeName) { mutableStateOf(settings.storeName) }
     var storeAddress by remember(settings.storeAddress) { mutableStateOf(settings.storeAddress) }
     var storePhone by remember(settings.storePhone) { mutableStateOf(settings.storePhone) }
-    var editingEmployee by remember { mutableStateOf<EmployeeEntity?>(null) }
-    var showAddEmployee by remember { mutableStateOf(false) }
 
     val jsonExporter = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -412,7 +410,7 @@ fun PengaturanScreen(
                     OutlinedTextField(
                         value = storePhone,
                         onValueChange = { storePhone = it },
-                        label = { Text("Telepon / WhatsApp Toko") },
+                        label = { Text("Telepon / WA") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -420,149 +418,11 @@ fun PengaturanScreen(
                         onClick = { onUpdateStoreInfo(storeName, storeAddress, storePhone) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Simpan Identitas Toko")
+                        Text("Simpan")
                     }
                 }
             }
         }
 
-        // 4. Manajemen Karyawan
-        item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Manajemen Karyawan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Button(onClick = { showAddEmployee = true }) {
-                            Icon(Icons.Default.PersonAdd, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Tambah")
-                        }
-                    }
-
-                    employees.forEach { emp ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(emp.name, fontWeight = FontWeight.Bold)
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = if (emp.active) EmeraldProfitBg else RoseDangerBg
-                                        ) {
-                                            Text(
-                                                text = if (emp.active) emp.role else "NONAKTIF",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (emp.active) EmeraldProfit else RoseDanger,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                                IconButton(onClick = { editingEmployee = emp }) {
-                                    Icon(Icons.Default.Edit, contentDescription = "Edit karyawan")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
-
-    if (showAddEmployee || editingEmployee != null) {
-        EmployeeFormDialog(
-            initial = editingEmployee,
-            onSave = { name, role, active ->
-                onSaveEmployee(editingEmployee, name, role, active)
-                showAddEmployee = false
-                editingEmployee = null
-            },
-            onDismiss = {
-                showAddEmployee = false
-                editingEmployee = null
-            }
-        )
-    }
-}
-
-@Composable
-private fun EmployeeFormDialog(
-    initial: EmployeeEntity?,
-    onSave: (name: String, role: String, active: Boolean) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var role by remember { mutableStateOf(initial?.role ?: "KASIR") }
-    var active by remember { mutableStateOf(initial?.active ?: true) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Tambah Karyawan" else "Edit Karyawan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nama Karyawan*") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text("Peran (Role)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = role == "KASIR",
-                        onClick = { role = "KASIR" },
-                        label = { Text("Kasir") }
-                    )
-                    FilterChip(
-                        selected = role == "OWNER",
-                        onClick = { role = "OWNER" },
-                        label = { Text("Owner / Admin") }
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Akun Aktif")
-                    Switch(checked = active, onCheckedChange = { active = it })
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(name, role, active) },
-                enabled = name.isNotBlank()
-            ) {
-                Text("Simpan")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
-        }
-    )
 }

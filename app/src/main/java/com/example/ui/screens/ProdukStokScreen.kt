@@ -820,13 +820,13 @@ private fun ProductFormDialog(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Foto Produk (Tanpa Barcode)",
+                                    text = "Foto Produk",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Foto produk langsung untuk menyimpan gambar & mengisi nama otomatis.",
+                                    text = "Nama terisi otomatis dari foto.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

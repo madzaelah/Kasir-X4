@@ -1201,7 +1201,7 @@ private fun CartAndCheckoutPane(
                 when (paymentMethod) {
                     "TUNAI" -> {
                         OutlinedTextField(
-                            value = cashInputText,
+                            value = cashInputText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: cashInputText,
                             onValueChange = { raw -> cashInputText = raw.filter { it.isDigit() } },
                             label = { Text("Uang Diterima (Rp)") },
                             singleLine = true,

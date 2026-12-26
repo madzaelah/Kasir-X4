@@ -30,10 +30,13 @@ object Formatters {
         return if (amount < 0) "-Rp${rupiahFormat.format(-amount)}" else "Rp${rupiahFormat.format(amount)}"
     }
 
+    /** Angka besar selalu pakai pemisah ribuan titik: 22.000, 150.000, 1.250.000. */
+    fun formatNumber(amount: Long): String = rupiahFormat.format(amount)
+
     fun formatQty(qty: Double): String {
         val rounded = (qty * 100.0).roundToLong() / 100.0
         return if (rounded % 1.0 == 0.0) {
-            rounded.toLong().toString()
+            rupiahFormat.format(rounded.toLong())
         } else {
             qtyFormat.format(rounded)
         }

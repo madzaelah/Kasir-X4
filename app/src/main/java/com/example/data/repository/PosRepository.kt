@@ -263,7 +263,7 @@ class PosRepository(private val db: AppDatabase) {
                             productName = latest.name,
                             type = "SALE",
                             quantityDelta = -item.quantity,
-                            unit = unit,
+                            unit = item.orderUnit,
                             costPerUnit = latest.costPrice,
                             supplierOrNote = "Penjualan $invoiceNumber",
                             actorName = cashier.name,

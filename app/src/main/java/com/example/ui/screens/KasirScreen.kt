@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -938,7 +939,7 @@ private fun PosProductCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(38.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -995,7 +996,7 @@ private fun PosProductCard(
                             contentPadding = PaddingValues(horizontal = 6.dp),
                             modifier = Modifier
                                 .weight(0.9f)
-                                .height(38.dp)
+                                .height(44.dp)
                         ) {
                             Text("+0.5", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         }
@@ -1007,7 +1008,7 @@ private fun PosProductCard(
                         contentPadding = PaddingValues(horizontal = 8.dp),
                         modifier = Modifier
                             .weight(1.1f)
-                            .height(38.dp)
+                            .height(44.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(3.dp))
@@ -1062,8 +1063,9 @@ private fun CartAndCheckoutPane(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -1101,7 +1103,7 @@ private fun CartAndCheckoutPane(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .heightIn(min = 180.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1120,13 +1122,11 @@ private fun CartAndCheckoutPane(
                     }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(cart, key = { it.product.id }) { item ->
+                    cart.forEach { item ->
                         CartItemRow(
                             item = item,
                             onEditQtyClick = { onEditQtyClick(item) },
@@ -1345,7 +1345,7 @@ private fun CartAndCheckoutPane(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 56.dp)
                         .testTag("checkout_pay_button")
                 ) {
                     Icon(Icons.Default.Payments, contentDescription = null)
@@ -1353,7 +1353,9 @@ private fun CartAndCheckoutPane(
                     Text(
                         text = "Bayar & Cetak Struk",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

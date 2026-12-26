@@ -328,7 +328,6 @@ fun KasirScreen(
                 onEditQtyClick = { editingQtyItem = it },
                 onUpdateQty = onUpdateQty,
                     onChangeCartUnit = onChangeCartUnit,
-                    favoriteProducts = products.filter { it.id in favoriteProductIds && it.stock > 0 },
                 onRemove = onRemoveFromCart,
                 onClearCart = {
                     onClearCart()

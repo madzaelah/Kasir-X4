@@ -1122,11 +1122,20 @@ private fun CartAndCheckoutPane(
                     }
                 }
             } else {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    cart.forEach { item ->
+                    items(cart, key = { it.product.id }) { item ->
                         CartItemRow(
                             item = item,
                             onEditQtyClick = { onEditQtyClick(item) },
@@ -1142,6 +1151,7 @@ private fun CartAndCheckoutPane(
                             onChangeUnit = { unit -> onChangeCartUnit(item.product.id, unit) }
                         )
                     }
+                }
                 }
 
                 HorizontalDivider()

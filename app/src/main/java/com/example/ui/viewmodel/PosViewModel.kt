@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -146,6 +147,11 @@ class PosViewModel(
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
+            // Aplikasi offline: mode cloud lama dimatikan, tidak ada pilihan mode lagi.
+            val savedSettings = repository.settings.first()
+            if (savedSettings.cloudSyncEnabled) {
+                repository.updateSettings(savedSettings.copy(cloudSyncEnabled = false))
+            }
             val user = repository.defaultUser()
             _uiState.update { it.copy(isInitialized = true, currentUser = user) }
         }

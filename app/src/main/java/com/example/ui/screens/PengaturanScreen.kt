@@ -196,6 +196,9 @@ fun PengaturanScreen(
             }
         }
         item {
+            Text("Pengaturan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+        item {
             val uiPrefs = remember { context.getSharedPreferences("kasirx_ui", android.content.Context.MODE_PRIVATE) }
             var scanSound by remember { mutableStateOf(uiPrefs.getBoolean("scan_sound", true)) }
             var scanVibrate by remember { mutableStateOf(uiPrefs.getBoolean("scan_vibrate", true)) }
@@ -218,7 +221,7 @@ fun PengaturanScreen(
             }
         }
 
-        // 1. Mode Offline vs Cloud & Conflict Handling
+        // Pengaturan: suara/getar, mode gelap, backup, identitas toko
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -240,195 +243,6 @@ fun PengaturanScreen(
             }
         }
 
-        item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = if (settings.cloudSyncEnabled) Icons.Default.CloudDone else Icons.Default.CloudOff,
-                                contentDescription = "Mode Penyimpanan",
-                                tint = if (settings.cloudSyncEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Column {
-                                Text(
-                                    text = if (settings.cloudSyncEnabled) "Mode Cloud" else "Mode Offline",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = if (settings.cloudSyncEnabled) "Data tersinkron ke cloud" else "Data di HP ini saja",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = settings.cloudSyncEnabled,
-                            onCheckedChange = onToggleCloudMode,
-                            modifier = Modifier.testTag("cloud_mode_toggle")
-                        )
-                    }
-
-                    if (settings.cloudSyncEnabled) {
-                        HorizontalDivider()
-                        if (firebaseUser == null) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = AmberWarningBg,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "Belum terhubung ke akun Google. Masuk untuk mengaktifkan sinkronisasi cloud.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = AmberWarning,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Button(
-                                        onClick = onOpenGoogleSignIn,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Masuk dengan Google")
-                                    }
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Terhubung: ${firebaseUser.email ?: firebaseUser.displayName ?: "Akun Google"}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = EmeraldProfit
-                                    )
-                                    if (settings.lastSyncMillis > 0L) {
-                                        Text(
-                                            text = "Terakhir sinkron: ${Formatters.formatDateTime(settings.lastSyncMillis)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                TextButton(
-                                    onClick = {
-                                        GoogleAuthHelper.signOut(credentialManager, scope) {
-                                            onNotify("Akun Google terputus")
-                                        }
-                                    }
-                                ) {
-                                    Text("Putuskan", color = RoseDanger)
-                                }
-                            }
-
-                            Button(
-                                onClick = onSyncNow,
-                                enabled = !isSyncing,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("sync_now_button")
-                            ) {
-                                if (isSyncing) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Menyinkronkan...")
-                                } else {
-                                    Icon(Icons.Default.Sync, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Sinkronkan Data Sekarang")
-                                }
-                            }
-                        }
-
-                        if (!syncStatusMessage.isNullOrBlank()) {
-                            Text(
-                                text = syncStatusMessage,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-
-                        if (pendingConflictCount > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = AmberWarningBg,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.Warning, contentDescription = null, tint = AmberWarning)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            "$pendingConflictCount konflik data menunggu",
-                                            color = AmberWarning,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                    TextButton(onClick = onOpenConflictDialog) {
-                                        Text("Selesaikan")
-                                    }
-                                }
-                            }
-                        }
-
-                        Text(
-                            text = "Penanganan Konflik Data",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        ConflictResolutionPolicy.entries.forEach { policy ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onSelectConflictPolicy(policy) }
-                                    .padding(vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = settings.conflictStrategy == policy.code,
-                                    onClick = { onSelectConflictPolicy(policy) }
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(policy.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(policy.description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         // 2. Backup & Restore JSON
         item {
             Card(
@@ -440,7 +254,7 @@ fun PengaturanScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Backup Data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Backup Toko", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         text = "Simpan semua data toko ke file. Kalau ganti HP, file ini bisa dipulihkan.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -489,7 +303,7 @@ fun PengaturanScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Identitas Toko (Untuk Struk)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Identitas Toko", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = storeName,
                         onValueChange = { storeName = it },

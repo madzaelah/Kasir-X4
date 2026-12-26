@@ -13,9 +13,8 @@ private const val TAG = "AppCheckInit"
 
 private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 
-// Debug-only fallback App Check token, registered in the Firebase console App Check
-// settings for this app. Never use in release builds; keep debug builds private.
-private const val FALLBACK_DEBUG_TOKEN = "6eea5b90-8e44-42f0-b4e7-49e08297bf5e"
+// Token debug tidak ditanam di source. Build debug memakai secret yang dibuat Firebase
+// di perangkat dan harus didaftarkan di Firebase Console > App Check bila diperlukan.
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
@@ -27,7 +26,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
 
         if (BuildConfig.DEBUG) {
-            val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA) ?: FALLBACK_DEBUG_TOKEN
+            val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
             if (!debugToken.isNullOrEmpty()) {
                 val persistenceKey = FirebaseApp.getInstance().persistenceKey
                 val prefs = context.getSharedPreferences(

@@ -81,7 +81,7 @@ class ProductVisionRecognizer {
     private fun buildConfig(level: ThinkingLevel) = generationConfig {
         responseMimeType = "application/json"
         responseSchema = visionSchema
-        maxOutputTokens = 1024
+        maxOutputTokens = 512
         thinkingConfig = thinkingConfig {
             thinkingLevel = level
         }
@@ -123,7 +123,7 @@ class ProductVisionRecognizer {
     private fun buildNewProductConfig(level: ThinkingLevel) = generationConfig {
         responseMimeType = "application/json"
         responseSchema = newProductSchema
-        maxOutputTokens = 1024
+        maxOutputTokens = 512
         thinkingConfig = thinkingConfig {
             thinkingLevel = level
         }
@@ -183,7 +183,7 @@ class ProductVisionRecognizer {
         bitmap: Bitmap,
         catalog: List<ProductEntity>
     ): FoodVisionMatch = withContext(Dispatchers.Default) {
-        val scaledBitmap = scaleBitmapForAi(bitmap, maxDimension = 1024)
+        val scaledBitmap = scaleBitmapForAi(bitmap, maxDimension = 768)
         val catalogText = if (catalog.isEmpty()) {
             "(Katalog toko masih kosong)"
         } else {
@@ -255,7 +255,7 @@ class ProductVisionRecognizer {
     suspend fun identifyNewProductForForm(
         bitmap: Bitmap
     ): NewProductDraftSuggestion = withContext(Dispatchers.Default) {
-        val scaledBitmap = scaleBitmapForAi(bitmap, maxDimension = 1024)
+        val scaledBitmap = scaleBitmapForAi(bitmap, maxDimension = 768)
         val prompt = content {
             image(scaledBitmap)
             text(
@@ -316,8 +316,8 @@ class ProductVisionRecognizer {
 
     companion object {
         private const val TAG = "ProductVisionAI"
-        private const val PRIMARY_TIMEOUT_MS = 15_000L
-        private const val FALLBACK_TIMEOUT_MS = 30_000L
+        private const val PRIMARY_TIMEOUT_MS = 10_000L
+        private const val FALLBACK_TIMEOUT_MS = 15_000L
         private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
         private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
         private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(

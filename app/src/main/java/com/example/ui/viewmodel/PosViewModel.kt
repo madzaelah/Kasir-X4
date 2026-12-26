@@ -228,7 +228,7 @@ class PosViewModel(
                 Log.e("PosViewModel", "Food vision analysis failed", e)
                 _foodScanState.value = FoodScanUiState.Error(
                     bitmap,
-                    "Gagal mengenali makanan: ${e.localizedMessage ?: "Periksa koneksi internet."}"
+                    "Gagal mengenali makanan. Periksa koneksi internet, coba foto ulang, atau cari barang manual."
                 )
             }
         }
@@ -254,7 +254,7 @@ class PosViewModel(
             } catch (e: Exception) {
                 Log.e("PosViewModel", "New product photo analysis failed", e)
                 _newProductPhotoState.value = NewProductPhotoState.Error(
-                    e.localizedMessage ?: "Gagal mengenali produk dari foto."
+                    "Gagal mengenali produk dari foto. Periksa koneksi internet, coba foto ulang, atau isi nama produk manual."
                 )
             }
         }

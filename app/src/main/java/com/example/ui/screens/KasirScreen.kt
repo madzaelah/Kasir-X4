@@ -1065,8 +1065,8 @@ private fun CartAndCheckoutPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1124,7 +1124,7 @@ private fun CartAndCheckoutPane(
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     cart.forEach { item ->
                         CartItemRow(
@@ -1222,10 +1222,12 @@ private fun CartAndCheckoutPane(
                     Text("Total Tagihan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
                         text = Formatters.formatRupiah(totalAmount),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontFamily = JetBrainsMono,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -1264,8 +1266,8 @@ private fun CartAndCheckoutPane(
                         ) {
                             OutlinedButton(
                                 onClick = { cashInputText = totalAmount.toString() },
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                modifier = Modifier.height(44.dp)
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                modifier = Modifier.height(40.dp)
                             ) {
                                 Text("Uang Pas", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                             }

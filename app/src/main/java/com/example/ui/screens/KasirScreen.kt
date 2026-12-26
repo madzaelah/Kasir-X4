@@ -1131,7 +1131,7 @@ private fun CartAndCheckoutPane(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 220.dp)
+                        .heightIn(max = 430.dp)
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -1513,7 +1513,7 @@ private fun CartItemRow(
                         }
                     }
                 }
-                IconButton(onClick = onRemove, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         contentDescription = "Hapus item",
@@ -1548,7 +1548,7 @@ private fun CartItemRow(
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier
-                            .height(40.dp)
+                            .height(36.dp)
                             .clickable { onEditQtyClick() }
                     ) {
                         Text(

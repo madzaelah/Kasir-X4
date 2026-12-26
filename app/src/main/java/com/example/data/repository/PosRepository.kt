@@ -26,15 +26,18 @@ import kotlin.math.roundToLong
 
 data class CartItem(
     val product: ProductEntity,
-    val quantity: Double
+    val quantity: Double,
+    val orderUnit: String = product.unit
 ) {
+    val isBulkUnit: Boolean
+        get() = orderUnit.lowercase() in listOf("karton", "dus", "ball") && !orderUnit.equals(product.unit, ignoreCase = true)
     val isWholesaleApplied: Boolean
         get() = product.minWholesaleQty > 0.0 &&
             product.wholesalePrice > 0L &&
             quantity >= product.minWholesaleQty
 
     val effectiveUnitPrice: Long
-        get() = if (isWholesaleApplied) product.wholesalePrice else product.sellPrice
+        get() = if (isWholesaleApplied || (isBulkUnit && product.wholesalePrice > 0L)) product.wholesalePrice else product.sellPrice
 
     val subtotal: Long
         get() = (effectiveUnitPrice * quantity).roundToLong()
@@ -232,7 +235,7 @@ class PosRepository(private val db: AppDatabase) {
                         transactionId = txId,
                         productId = item.product.id,
                         productName = item.product.name,
-                        unit = item.product.unit,
+                        unit = item.orderUnit,
                         quantity = item.quantity,
                         unitPrice = item.effectiveUnitPrice,
                         costPrice = item.product.costPrice,

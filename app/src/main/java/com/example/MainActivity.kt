@@ -454,6 +454,7 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
                             onAnalyzeFoodPhoto = viewModel::analyzeFoodPhoto,
                             onResetFoodScan = viewModel::resetFoodScanState,
                             onUpdateQty = viewModel::updateCartQuantity,
+                            onChangeCartUnit = viewModel::changeCartUnit,
                             onRemoveFromCart = viewModel::removeFromCart,
                             onClearCart = viewModel::clearCart,
                             onHoldCart = viewModel::holdCurrentCart,

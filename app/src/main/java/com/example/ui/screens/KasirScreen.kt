@@ -118,6 +118,7 @@ fun KasirScreen(
     onAnalyzeFoodPhoto: (Bitmap) -> Unit,
     onResetFoodScan: () -> Unit,
     onUpdateQty: (String, Double) -> Unit,
+    onChangeCartUnit: (String, String) -> Unit = { _, _ -> },
     onRemoveFromCart: (String) -> Unit,
     onClearCart: () -> Unit,
     onHoldCart: (String) -> Unit,
@@ -183,6 +184,7 @@ fun KasirScreen(
                     onOpenSettings = onOpenSettings,
                     onAddProduct = onAddProduct,
                     onUpdateQty = onUpdateQty,
+                    onChangeCartUnit = onChangeCartUnit,
                     modifier = Modifier
                         .weight(0.58f)
                         .fillMaxHeight()
@@ -192,6 +194,7 @@ fun KasirScreen(
                     kasbonCustomers = kasbonCustomers,
                     onEditQtyClick = { editingQtyItem = it },
                     onUpdateQty = onUpdateQty,
+                    onChangeCartUnit = onChangeCartUnit,
                     onRemove = onRemoveFromCart,
                     onClearCart = onClearCart,
                     onHoldCart = { onHoldCart("") },
@@ -225,6 +228,7 @@ fun KasirScreen(
                     onOpenSettings = onOpenSettings,
                     onAddProduct = onAddProduct,
                     onUpdateQty = onUpdateQty,
+                    onChangeCartUnit = onChangeCartUnit,
                     bottomExtraPadding = if (cart.isNotEmpty()) 94.dp else 16.dp,
                     modifier = Modifier
                         .fillMaxSize()
@@ -316,6 +320,7 @@ fun KasirScreen(
                 kasbonCustomers = kasbonCustomers,
                 onEditQtyClick = { editingQtyItem = it },
                 onUpdateQty = onUpdateQty,
+                    onChangeCartUnit = onChangeCartUnit,
                 onRemove = onRemoveFromCart,
                 onClearCart = {
                     onClearCart()
@@ -425,6 +430,7 @@ private fun CatalogPane(
     onOpenSettings: () -> Unit,
     onAddProduct: (ProductEntity, Double) -> Unit,
     onUpdateQty: (String, Double) -> Unit,
+    onChangeCartUnit: (String, String) -> Unit = { _, _ -> },
     bottomExtraPadding: androidx.compose.ui.unit.Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
@@ -985,6 +991,7 @@ private fun CartAndCheckoutPane(
     kasbonCustomers: List<KasbonCustomerEntity>,
     onEditQtyClick: (CartItem) -> Unit,
     onUpdateQty: (String, Double) -> Unit,
+    onChangeCartUnit: (String, String) -> Unit = { _, _ -> },
     onRemove: (String) -> Unit,
     onClearCart: () -> Unit,
     onHoldCart: () -> Unit,
@@ -1092,7 +1099,8 @@ private fun CartAndCheckoutPane(
                                 val step = if (item.product.unit in listOf("kg", "liter")) 0.5 else 1.0
                                 onUpdateQty(item.product.id, item.quantity - step)
                             },
-                            onRemove = { onRemove(item.product.id) }
+                            onRemove = { onRemove(item.product.id) },
+                            onChangeUnit = { unit -> onChangeCartUnit(item.product.id, unit) }
                         )
                     }
                 }
@@ -1385,7 +1393,8 @@ private fun CartItemRow(
     onEditQtyClick: () -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    onChangeUnit: (String) -> Unit = {}
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -1490,7 +1499,7 @@ private fun CartItemRow(
                             .clickable { onEditQtyClick() }
                     ) {
                         Text(
-                            text = "${Formatters.formatQty(item.quantity)} ${item.product.unit}",
+                            text = "${Formatters.formatQty(item.quantity)} ${item.orderUnit}",
                             style = MaterialTheme.typography.labelLarge,
                             fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.Bold,
@@ -1517,6 +1526,18 @@ private fun CartItemRow(
                     maxLines = 1,
                     softWrap = false
                 )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PosConstants.UNITS.forEach { u ->
+                    FilterChip(
+                        selected = item.orderUnit.equals(u, ignoreCase = true),
+                        onClick = { onChangeUnit(u) },
+                        label = { Text(u, maxLines = 1, softWrap = false) }
+                    )
+                }
             }
         }
     }

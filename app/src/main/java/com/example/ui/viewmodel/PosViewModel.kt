@@ -276,6 +276,12 @@ class PosViewModel(
         _newProductPhotoState.value = NewProductPhotoState.Idle
     }
 
+    fun changeCartUnit(productId: String, unit: String) {
+        _uiState.update { state ->
+            state.copy(cart = state.cart.map { if (it.product.id == productId) it.copy(orderUnit = unit) else it })
+        }
+    }
+
     fun updateCartQuantity(productId: String, newQty: Double) {
         _uiState.update { state ->
             val updatedCart = state.cart.toMutableList()

@@ -108,6 +108,8 @@ fun LaporanScreen(
     val netCashBalance = (cashInSales + cashInKasbon) - totalExpenses
     val totalUnpaidKasbon = kasbonCustomers.sumOf { it.totalDebt }
 
+    val todayStart = Formatters.startOfTodayMillis()
+    val todayTx = transactions.filter { it.timestampMillis >= todayStart }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -148,6 +150,23 @@ fun LaporanScreen(
                     Icon(Icons.Default.Download, contentDescription = "Ekspor CSV")
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("CSV/Excel")
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Tutup Toko Hari Ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Omzet: ${Formatters.formatRupiah(todayTx.sumOf { it.totalAmount })}")
+                    Text("Untung kotor: ${Formatters.formatRupiah(todayTx.sumOf { it.totalAmount - it.totalCost })}")
+                    Text("Tunai: ${Formatters.formatRupiah(todayTx.filter { it.paymentMethod == "TUNAI" }.sumOf { it.totalAmount })}")
+                    Text("QRIS: ${Formatters.formatRupiah(todayTx.filter { it.paymentMethod == "QRIS" }.sumOf { it.totalAmount })}")
+                    Text("Kasbon: ${Formatters.formatRupiah(todayTx.filter { it.paymentMethod == "KASBON" }.sumOf { it.totalAmount })}")
                 }
             }
         }

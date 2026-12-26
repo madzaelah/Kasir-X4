@@ -461,7 +461,10 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
                             onResumeHeldCart = viewModel::resumeHeldCart,
                             onDiscardHeldCart = viewModel::discardHeldCart,
                             onOpenSettings = { currentDest = PosDestination.PENGATURAN },
-                            onCheckout = viewModel::checkout
+                            onCheckout = viewModel::checkout,
+                            favoriteProductIds = transactionItems.groupBy { it.productId }
+                                .entries.sortedByDescending { e -> e.value.sumOf { it.quantity } }
+                                .take(8).map { it.key }
                         )
 
                         PosDestination.PRODUK -> ProdukStokScreen(

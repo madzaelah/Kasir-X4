@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -72,6 +74,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -125,8 +128,10 @@ fun KasirScreen(
     onResumeHeldCart: (String) -> Unit,
     onDiscardHeldCart: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    onCheckout: (paymentMethod: String, paidAmount: Long, customerName: String, discountAmount: Long) -> Unit
+    onCheckout: (paymentMethod: String, paidAmount: Long, customerName: String, discountAmount: Long) -> Unit,
+    favoriteProductIds: List<String> = emptyList()
 ) {
+    val context = LocalContext.current
     var showScanner by remember { mutableStateOf(false) }
     var showFoodScanner by remember { mutableStateOf(false) }
     var showMobileCartSheet by remember { mutableStateOf(false) }
@@ -185,6 +190,7 @@ fun KasirScreen(
                     onAddProduct = onAddProduct,
                     onUpdateQty = onUpdateQty,
                     onChangeCartUnit = onChangeCartUnit,
+                    favoriteProducts = products.filter { it.id in favoriteProductIds && it.stock > 0 },
                     modifier = Modifier
                         .weight(0.58f)
                         .fillMaxHeight()
@@ -229,6 +235,7 @@ fun KasirScreen(
                     onAddProduct = onAddProduct,
                     onUpdateQty = onUpdateQty,
                     onChangeCartUnit = onChangeCartUnit,
+                    favoriteProducts = products.filter { it.id in favoriteProductIds && it.stock > 0 },
                     bottomExtraPadding = if (cart.isNotEmpty()) 94.dp else 16.dp,
                     modifier = Modifier
                         .fillMaxSize()
@@ -321,6 +328,7 @@ fun KasirScreen(
                 onEditQtyClick = { editingQtyItem = it },
                 onUpdateQty = onUpdateQty,
                     onChangeCartUnit = onChangeCartUnit,
+                    favoriteProducts = products.filter { it.id in favoriteProductIds && it.stock > 0 },
                 onRemove = onRemoveFromCart,
                 onClearCart = {
                     onClearCart()
@@ -358,7 +366,19 @@ fun KasirScreen(
         BarcodeScannerDialog(
             title = "Scan Barcode ke Keranjang",
             onBarcodeScanned = { code ->
-                onScanBarcode(code)
+                val ok = onScanBarcode(code)
+                if (ok) {
+                    val prefs = context.getSharedPreferences("kasirx_ui", android.content.Context.MODE_PRIVATE)
+                    if (prefs.getBoolean("scan_sound", true)) {
+                        try { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 80).startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120) } catch (_: Exception) {}
+                    }
+                    if (prefs.getBoolean("scan_vibrate", true)) {
+                        try {
+                            val vib = context.getSystemService(android.os.Vibrator::class.java)
+                            vib?.vibrate(android.os.VibrationEffect.createOneShot(60, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                        } catch (_: Exception) {}
+                    }
+                }
                 showScanner = false
             },
             onSwitchToFoodScan = {
@@ -431,6 +451,7 @@ private fun CatalogPane(
     onAddProduct: (ProductEntity, Double) -> Unit,
     onUpdateQty: (String, Double) -> Unit,
     onChangeCartUnit: (String, String) -> Unit = { _, _ -> },
+    favoriteProducts: List<ProductEntity> = emptyList(),
     bottomExtraPadding: androidx.compose.ui.unit.Dp = 12.dp,
     modifier: Modifier = Modifier
 ) {
@@ -610,6 +631,15 @@ private fun CatalogPane(
                     Icon(Icons.Default.CameraAlt, contentDescription = "Foto Tanpa Barcode", modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Foto Tanpa Barcode", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+
+        if (favoriteProducts.isNotEmpty()) {
+            Text("Terlaris", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                favoriteProducts.forEach { fav ->
+                    FilterChip(selected = false, onClick = { onAddProduct(fav, 1.0) }, label = { Text(fav.name, maxLines = 1, softWrap = false) })
                 }
             }
         }
@@ -985,6 +1015,7 @@ private fun PosProductCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CartAndCheckoutPane(
     cart: List<CartItem>,
@@ -1218,11 +1249,10 @@ private fun CartAndCheckoutPane(
                                 .fillMaxWidth()
                                 .testTag("cash_received_input")
                         )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
                                 onClick = { cashInputText = totalAmount.toString() },

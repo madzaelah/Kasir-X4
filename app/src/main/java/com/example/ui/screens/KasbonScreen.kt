@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,7 @@ fun KasbonScreen(
     onPayKasbon: (KasbonCustomerEntity, Long, String) -> Unit,
     onAddCustomer: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
     var payTarget by remember { mutableStateOf<KasbonCustomerEntity?>(null) }
     var historyTarget by remember { mutableStateOf<KasbonCustomerEntity?>(null) }
     var showAddCustomer by remember { mutableStateOf(false) }
@@ -141,7 +143,7 @@ fun KasbonScreen(
                 contentPadding = PaddingValues(bottom = 24.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(customers, key = { it.id }) { cust ->
+                items(customers.sortedByDescending { it.totalDebt }, key = { it.id }) { cust ->
                     val hasDebt = cust.totalDebt > 0L
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -197,6 +199,20 @@ fun KasbonScreen(
                                     Text("Riwayat")
                                 }
                                 if (hasDebt) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val msg = "Halo ${cust.name}, pengingat kasbon di toko kami sebesar ${Formatters.formatRupiah(cust.totalDebt)}. Terima kasih."
+                                            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                                type = "text/plain"; setPackage("com.whatsapp"); putExtra(android.content.Intent.EXTRA_TEXT, msg)
+                                            }
+                                            try { context.startActivity(intent) } catch (_: Exception) {
+                                                context.startActivity(android.content.Intent.createChooser(
+                                                    android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, msg) },
+                                                    "Ingatkan Kasbon"))
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("Ingatkan", maxLines = 1, softWrap = false) }
                                     Button(
                                         onClick = { payTarget = cust },
                                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldProfit),

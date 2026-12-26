@@ -157,6 +157,29 @@ fun PengaturanScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
+        item {
+            val uiPrefs = remember { context.getSharedPreferences("kasirx_ui", android.content.Context.MODE_PRIVATE) }
+            var scanSound by remember { mutableStateOf(uiPrefs.getBoolean("scan_sound", true)) }
+            var scanVibrate by remember { mutableStateOf(uiPrefs.getBoolean("scan_vibrate", true)) }
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Suara & Getar Scan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Bunyi bip saat scan")
+                        Switch(checked = scanSound, onCheckedChange = { scanSound = it; uiPrefs.edit().putBoolean("scan_sound", it).apply() })
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Getar saat scan")
+                        Switch(checked = scanVibrate, onCheckedChange = { scanVibrate = it; uiPrefs.edit().putBoolean("scan_vibrate", it).apply() })
+                    }
+                }
+            }
+        }
+
         // 1. Mode Offline vs Cloud & Conflict Handling
         item {
             Card(

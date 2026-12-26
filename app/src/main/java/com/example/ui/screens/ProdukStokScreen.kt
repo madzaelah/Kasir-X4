@@ -131,6 +131,7 @@ fun ProdukStokScreen(
     var startAddWithPhoto by remember { mutableStateOf(false) }
     var restockTarget by remember { mutableStateOf<ProductEntity?>(null) }
     var showImportInfo by remember { mutableStateOf(false) }
+    var showBulkPrice by remember { mutableStateOf(false) }
     var importPreview by remember { mutableStateOf<ProductImportResult?>(null) }
     var importFileName by remember { mutableStateOf("") }
     var updateExisting by remember { mutableStateOf(true) }
@@ -278,6 +279,29 @@ fun ProdukStokScreen(
                                 )
                             }
                         }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val low = products.filter { it.stock <= it.minStock }
+                                val text = if (low.isEmpty()) "Stok aman, tidak ada yang perlu kulakan." else
+                                    "Daftar Kulakan:\n" + low.joinToString("\n") { "- ${it.name}: sisa ${Formatters.formatQty(it.stock)} ${it.unit}" }
+                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"; setPackage("com.whatsapp"); putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                }
+                                try { context.startActivity(intent) } catch (_: Exception) {
+                                    context.startActivity(android.content.Intent.createChooser(
+                                        android.content.Intent(android.content.Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text) },
+                                        "Bagikan Daftar Kulakan"))
+                                }
+                            },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("Daftar Kulakan", maxLines = 1, softWrap = false) }
+                        OutlinedButton(
+                            onClick = { showBulkPrice = true },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                        ) { Text("Ubah Harga Massal", maxLines = 1, softWrap = false) }
                     }
 
                     OutlinedButton(
@@ -523,6 +547,59 @@ fun ProdukStokScreen(
                 showAddProduct = false
                 editingProduct = null
             }
+        )
+    }
+
+    if (showBulkPrice) {
+        var bulkCategory by remember { mutableStateOf(categories.firstOrNull()?.key ?: "") }
+        var bulkMode by remember { mutableStateOf("PERSEN") }
+        var bulkText by remember { mutableStateOf("") }
+        var bulkDown by remember { mutableStateOf(false) }
+        val targets = products.filter { it.category.equals(bulkCategory, ignoreCase = true) }
+        val raw = bulkText.filter { it.isDigit() }.toLongOrNull() ?: 0L
+        fun newPrice(old: Long): Long {
+            val delta = if (bulkMode == "PERSEN") old * raw / 100L else raw
+            return if (bulkDown) (old - delta).coerceAtLeast(0L) else old + delta
+        }
+        AlertDialog(
+            onDismissRequest = { showBulkPrice = false },
+            title = { Text("Ubah Harga Massal") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        categories.forEach { (cat, _) ->
+                            FilterChip(selected = bulkCategory == cat, onClick = { bulkCategory = cat }, label = { Text(cat, maxLines = 1, softWrap = false) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = !bulkDown, onClick = { bulkDown = false }, label = { Text("Naik") })
+                        FilterChip(selected = bulkDown, onClick = { bulkDown = true }, label = { Text("Turun") })
+                        FilterChip(selected = bulkMode == "PERSEN", onClick = { bulkMode = "PERSEN" }, label = { Text("%") })
+                        FilterChip(selected = bulkMode == "NOMINAL", onClick = { bulkMode = "NOMINAL" }, label = { Text("Rp") })
+                    }
+                    OutlinedTextField(
+                        value = bulkText,
+                        onValueChange = { bulkText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text(if (bulkMode == "PERSEN") "Persen (%)" else "Nominal (Rp)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("${targets.size} produk berubah. Contoh: " + (targets.firstOrNull()?.let { "${it.name} ${Formatters.formatRupiah(it.sellPrice)} jadi ${Formatters.formatRupiah(newPrice(it.sellPrice))}" } ?: "-"))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        targets.forEach { prod ->
+                            onSaveProduct(prod.id, prod.name, prod.barcode, prod.category, prod.unit, prod.costPrice, newPrice(prod.sellPrice), prod.minWholesaleQty, prod.wholesalePrice, prod.stock, prod.minStock, prod.photoPath)
+                        }
+                        showBulkPrice = false
+                    },
+                    enabled = targets.isNotEmpty() && raw > 0L
+                ) { Text("Simpan") }
+            },
+            dismissButton = { TextButton(onClick = { showBulkPrice = false }) { Text("Batal") } }
         )
     }
 

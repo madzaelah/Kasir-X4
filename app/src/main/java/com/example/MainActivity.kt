@@ -129,8 +129,13 @@ class MainActivity : ComponentActivity() {
         configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
-            KasirSembakoTheme {
-                KasirSembakoApp()
+            val prefs = remember { getSharedPreferences("kasirx_ui", MODE_PRIVATE) }
+            var themeMode by remember { mutableStateOf(prefs.getString("theme_mode", "SISTEM") ?: "SISTEM") }
+            KasirSembakoTheme(themeMode = themeMode) {
+                KasirSembakoApp(themeMode = themeMode, onThemeModeChange = {
+                    themeMode = it
+                    prefs.edit().putString("theme_mode", it).apply()
+                })
             }
         }
     }
@@ -138,7 +143,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun KasirSembakoApp() {
+fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) -> Unit = {}) {
     val context = LocalContext.current
     val viewModel: PosViewModel = viewModel(factory = PosViewModel.factory(context))
 
@@ -521,7 +526,9 @@ fun KasirSembakoApp() {
                             onSaveEmployee = viewModel::saveEmployee,
                             onExportJson = viewModel::exportBackupJson,
                             onImportJson = viewModel::importBackupJson,
-                            onNotify = viewModel::showMessage
+                            onNotify = viewModel::showMessage,
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange
                         )
                     }
                 }

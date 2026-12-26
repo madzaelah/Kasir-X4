@@ -91,7 +91,9 @@ fun PengaturanScreen(
     onSaveEmployee: (EmployeeEntity?, String, String, Boolean) -> Unit,
     onExportJson: suspend () -> String,
     onImportJson: (String) -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    themeMode: String = "SISTEM",
+    onThemeModeChange: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -143,6 +145,27 @@ fun PengaturanScreen(
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         // 1. Mode Offline vs Cloud & Conflict Handling
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Mode Gelap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("TERANG" to "Terang", "GELAP" to "Gelap", "SISTEM" to "Ikut HP").forEach { (value, label) ->
+                            FilterChip(
+                                selected = themeMode == value,
+                                onClick = { onThemeModeChange(value) },
+                                label = { Text(label, maxLines = 1, softWrap = false) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),

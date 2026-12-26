@@ -49,6 +49,7 @@ import com.example.ui.theme.RoseDangerBg
 import com.example.util.Formatters
 import com.example.util.PosConstants
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PengeluaranScreen(
     expenses: List<ExpenseEntity>,

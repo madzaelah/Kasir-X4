@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -86,7 +87,10 @@ import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.RoseDanger
 import com.example.ui.theme.RoseDangerBg
 import com.example.util.Formatters
+import com.example.util.ImportedProductRow
 import com.example.util.PosConstants
+import com.example.util.ProductImportParser
+import com.example.util.ProductImportResult
 import com.example.util.ProductPhotoStorage
 import com.example.util.ProductPhotoThumbnail
 import kotlinx.coroutines.launch
@@ -113,7 +117,8 @@ fun ProdukStokScreen(
         photoPath: String
     ) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
-    onRestockProduct: (ProductEntity, Double, Long, String) -> Unit
+    onRestockProduct: (ProductEntity, Double, Long, String) -> Unit,
+    onImportProducts: (List<ImportedProductRow>, Boolean) -> Unit = { _, _ -> }
 ) {
     var activeTab by remember { mutableIntStateOf(0) }
     var search by remember { mutableStateOf("") }
@@ -122,6 +127,44 @@ fun ProdukStokScreen(
     var showAddProduct by remember { mutableStateOf(false) }
     var startAddWithPhoto by remember { mutableStateOf(false) }
     var restockTarget by remember { mutableStateOf<ProductEntity?>(null) }
+    var showImportInfo by remember { mutableStateOf(false) }
+    var importPreview by remember { mutableStateOf<ProductImportResult?>(null) }
+    var importFileName by remember { mutableStateOf("") }
+    var updateExisting by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val name = uri.lastPathSegment ?: "produk.csv"
+                    importFileName = name.substringAfterLast('/')
+                    val bytes = context.contentResolver.openInputStream(uri)?.readBytes()
+                        ?: throw IllegalStateException("File tidak terbaca")
+                    importPreview = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        ProductImportParser.parse(importFileName, bytes)
+                    }
+                } catch (e: Exception) {
+                    importPreview = ProductImportResult(emptyList(), listOf("Gagal membaca file: ${e.localizedMessage}"))
+                }
+            }
+        }
+    }
+    val sampleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(ProductImportParser.sampleCsv.toByteArray(Charsets.UTF_8))
+                    }
+                } catch (_: Exception) { }
+            }
+        }
+    }
 
     val lowCount = products.count { it.stock > 0.0 && it.stock <= it.minStock }
     val zeroCount = products.count { it.stock <= 0.0 }
@@ -209,6 +252,15 @@ fun ProdukStokScreen(
                             onClick = { stockFilter = "HABIS" },
                             label = { Text("Habis ($zeroCount)") }
                         )
+                    }
+
+                    OutlinedButton(
+                        onClick = { showImportInfo = true },
+                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("import_products_button")
+                    ) {
+                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Import Produk dari Excel/CSV", fontWeight = FontWeight.SemiBold)
                     }
 
                     LazyColumn(
@@ -330,6 +382,86 @@ fun ProdukStokScreen(
                 }
             }
         }
+    }
+
+
+    if (showImportInfo) {
+        AlertDialog(
+            onDismissRequest = { showImportInfo = false },
+            title = { Text("Import Produk dari Distributor") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Pilih file Excel (.xlsx) atau CSV dari distributor. Produk lama tidak dihapus.")
+                    Text("Baris pertama file harus judul kolom. Urutan kolom bebas. Kolom yang dikenali:", fontWeight = FontWeight.SemiBold)
+                    Text("• Nama Produk (wajib)\n• Barcode / Kode\n• Harga Jual\n• Harga Modal / HPP\n• Stok\n• Kategori\n• Satuan\n• Stok Minimum")
+                    Text("Contoh isi file:", fontWeight = FontWeight.SemiBold)
+                    Text(ProductImportParser.sampleCsv, style = MaterialTheme.typography.bodySmall, fontFamily = JetBrainsMono)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showImportInfo = false
+                    importLauncher.launch(arrayOf(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        "text/csv", "text/comma-separated-values", "application/csv", "*/*"
+                    ))
+                }) { Text("Pilih File") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { sampleLauncher.launch("contoh-import-produk.csv") }) { Text("Unduh Contoh") }
+                    TextButton(onClick = { showImportInfo = false }) { Text("Batal") }
+                }
+            }
+        )
+    }
+
+    importPreview?.let { preview ->
+        val existingBarcodes = products.map { it.barcode.trim() }.filter { it.isNotBlank() }.toSet()
+        val dupCount = preview.rows.count { it.barcode.isNotBlank() && it.barcode.trim() in existingBarcodes }
+        AlertDialog(
+            onDismissRequest = { importPreview = null },
+            title = { Text("Pratinjau Import") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("File: $importFileName")
+                    Text("${preview.rows.size} produk siap diimport, $dupCount barcode sudah ada di toko, ${preview.errors.size} baris bermasalah.", fontWeight = FontWeight.SemiBold)
+                    preview.rows.take(8).forEach { r ->
+                        Text("• ${r.name} | ${r.barcode.ifBlank { "tanpa barcode" }} | jual ${Formatters.formatRupiah(r.sellPrice)} | modal ${Formatters.formatRupiah(r.costPrice)} | stok ${Formatters.formatQty(r.stock)} ${r.unit}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (preview.rows.size > 8) Text("…dan ${preview.rows.size - 8} produk lainnya", style = MaterialTheme.typography.bodySmall)
+                    if (preview.errors.isNotEmpty()) {
+                        Text("Baris bermasalah (dilewati):", fontWeight = FontWeight.SemiBold, color = RoseDanger)
+                        preview.errors.take(10).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = RoseDanger) }
+                    }
+                    if (dupCount > 0) {
+                        Text("Barcode yang sudah ada:", fontWeight = FontWeight.SemiBold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = updateExisting, onClick = { updateExisting = true }, label = { Text("Perbarui harga & stok") })
+                            FilterChip(selected = !updateExisting, onClick = { updateExisting = false }, label = { Text("Lewati") })
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = preview.rows.isNotEmpty(),
+                    onClick = {
+                        onImportProducts(preview.rows, updateExisting)
+                        importPreview = null
+                    }
+                ) { Text("Import Sekarang") }
+            },
+            dismissButton = {
+                TextButton(onClick = { importPreview = null }) { Text("Batal") }
+            }
+        )
     }
 
     if (showAddProduct || editingProduct != null) {

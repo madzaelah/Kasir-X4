@@ -466,7 +466,8 @@ fun KasirSembakoApp() {
                             onResetProductPhotoState = viewModel::resetNewProductPhotoState,
                             onSaveProduct = viewModel::saveProduct,
                             onDeleteProduct = viewModel::deleteProduct,
-                            onRestockProduct = viewModel::restockProduct
+                            onRestockProduct = viewModel::restockProduct,
+                            onImportProducts = viewModel::importProducts
                         )
 
                         PosDestination.KASBON -> KasbonScreen(

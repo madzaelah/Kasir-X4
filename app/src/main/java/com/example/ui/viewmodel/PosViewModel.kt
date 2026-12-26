@@ -30,6 +30,7 @@ import com.example.data.local.entity.TransactionItemEntity
 import com.example.data.repository.CartItem
 import com.example.data.repository.PosRepository
 import com.example.util.Formatters
+import com.example.util.ImportedProductRow
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -439,6 +440,47 @@ class PosViewModel(
             )
             repository.saveProduct(entity, actor)
             showMessage("Produk ${entity.name} tersimpan")
+            autoSyncIfEnabled()
+        }
+    }
+
+    fun importProducts(rows: List<ImportedProductRow>, updateExisting: Boolean) {
+        val actor = _uiState.value.currentUser ?: return
+        viewModelScope.launch {
+            val existingByBarcode = allProducts.value
+                .filter { it.barcode.isNotBlank() }
+                .associateBy { it.barcode.trim() }
+            var added = 0
+            var updated = 0
+            var skipped = 0
+            val seenInFile = mutableSetOf<String>()
+            for (row in rows) {
+                val key = row.barcode.trim()
+                val existing = if (key.isNotBlank()) existingByBarcode[key] else null
+                if (key.isNotBlank() && !seenInFile.add(key) && existing == null) {
+                    // Baris duplikat di file yang sama: baris terakhir memperbarui yang baru dibuat bila updateExisting
+                    if (!updateExisting) { skipped++; continue }
+                }
+                if (existing != null && !updateExisting) { skipped++; continue }
+                val entity = ProductEntity(
+                    id = existing?.id ?: "prod_${UUID.randomUUID()}",
+                    name = row.name,
+                    barcode = row.barcode,
+                    category = row.category,
+                    unit = row.unit,
+                    costPrice = row.costPrice.coerceAtLeast(0L),
+                    sellPrice = row.sellPrice.coerceAtLeast(0L),
+                    minWholesaleQty = row.minWholesaleQty.coerceAtLeast(0.0),
+                    wholesalePrice = row.wholesalePrice.coerceAtLeast(0L),
+                    stock = row.stock.coerceAtLeast(0.0),
+                    minStock = row.minStock.coerceAtLeast(0.0),
+                    photoPath = existing?.photoPath ?: "",
+                    active = true
+                )
+                repository.saveProduct(entity, actor)
+                if (existing != null) updated++ else added++
+            }
+            showMessage("Import selesai: $added produk baru, $updated diperbarui, $skipped dilewati")
             autoSyncIfEnabled()
         }
     }

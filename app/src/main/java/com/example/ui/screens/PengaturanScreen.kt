@@ -442,7 +442,7 @@ fun PengaturanScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Manajemen Karyawan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Manajemen Karyawan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Button(onClick = { showAddEmployee = true }) {
                             Icon(Icons.Default.PersonAdd, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))

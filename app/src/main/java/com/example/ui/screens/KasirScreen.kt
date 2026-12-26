@@ -1098,7 +1098,7 @@ private fun CartAndCheckoutPane(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -1180,7 +1180,7 @@ private fun CartAndCheckoutPane(
                             OutlinedButton(
                                 onClick = { cashInputText = totalAmount.toString() },
                                 contentPadding = PaddingValues(horizontal = 10.dp),
-                                modifier = Modifier.height(38.dp)
+                                modifier = Modifier.height(44.dp)
                             ) {
                                 Text("Uang Pas", style = MaterialTheme.typography.labelMedium)
                             }
@@ -1188,7 +1188,7 @@ private fun CartAndCheckoutPane(
                                 OutlinedButton(
                                     onClick = { cashInputText = nominal.toString() },
                                     contentPadding = PaddingValues(horizontal = 10.dp),
-                                    modifier = Modifier.height(38.dp)
+                                    modifier = Modifier.height(44.dp)
                                 ) {
                                     Text(Formatters.formatRupiah(nominal), style = MaterialTheme.typography.labelMedium)
                                 }
@@ -1411,7 +1411,7 @@ private fun CartItemRow(
                         }
                     }
                 }
-                IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onRemove, modifier = Modifier.size(44.dp)) {
                     Icon(
                         Icons.Default.DeleteOutline,
                         contentDescription = "Hapus item",
@@ -1433,7 +1433,7 @@ private fun CartItemRow(
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(44.dp)
                             .clickable { onDecrement() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -1445,8 +1445,8 @@ private fun CartItemRow(
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier
+                            .height(44.dp)
                             .clickable { onEditQtyClick() }
-                            .padding(horizontal = 2.dp)
                     ) {
                         Text(
                             text = "${Formatters.formatQty(item.quantity)} ${item.product.unit}",
@@ -1460,7 +1460,7 @@ private fun CartItemRow(
                         shape = RoundedCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(44.dp)
                             .clickable { onIncrement() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {

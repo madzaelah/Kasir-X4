@@ -229,9 +229,20 @@ class PosViewModel(
                 Log.e("PosViewModel", "Food vision analysis failed", e)
                 _foodScanState.value = FoodScanUiState.Error(
                     bitmap,
-                    "Gagal mengenali makanan. Periksa koneksi internet, coba foto ulang, atau cari barang manual."
+                    friendlyAiError(e, "Gagal mengenali makanan. Periksa koneksi internet, coba foto ulang, atau cari barang manual.")
                 )
             }
+        }
+    }
+
+    private fun friendlyAiError(e: Exception, fallback: String): String {
+        val msg = generateSequence<Throwable>(e) { it.cause }.joinToString(" ") { it.message.orEmpty() }.lowercase()
+        return when {
+            "app check" in msg || "attestation" in msg || "403" in msg ->
+                "Pengenalan foto ditolak Firebase (App Check). Provider App Check aplikasi belum terdaftar di Firebase Console, atau tanda tangan APK belum dikenal. Isi nama manual dulu."
+            "quota" in msg || "429" in msg -> "Kuota AI sedang habis. Coba lagi nanti atau isi nama manual."
+            "unavailable" in msg || "503" in msg -> "Layanan AI sedang sibuk. Coba lagi sebentar atau isi nama manual."
+            else -> fallback
         }
     }
 
@@ -255,7 +266,7 @@ class PosViewModel(
             } catch (e: Exception) {
                 Log.e("PosViewModel", "New product photo analysis failed", e)
                 _newProductPhotoState.value = NewProductPhotoState.Error(
-                    "Gagal mengenali produk dari foto. Periksa koneksi internet, coba foto ulang, atau isi nama produk manual."
+                    friendlyAiError(e, "Gagal mengenali produk dari foto. Periksa koneksi internet, coba foto ulang, atau isi nama produk manual.")
                 )
             }
         }

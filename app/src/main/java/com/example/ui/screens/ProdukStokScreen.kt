@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.ai.NewProductPhotoState
@@ -838,7 +839,7 @@ private fun ProductFormDialog(
                         ) {
                             Button(
                                 onClick = { showPhotoCaptureDialog = true },
-                                contentPadding = PaddingValues(horizontal = 10.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp)
@@ -846,7 +847,7 @@ private fun ProductFormDialog(
                             ) {
                                 Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Ambil Foto", maxLines = 1, softWrap = false)
+                                Text("Ambil Foto", maxLines = 1, softWrap = false, fontSize = 13.sp)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -862,7 +863,7 @@ private fun ProductFormDialog(
                             ) {
                                 Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Galeri", maxLines = 1, softWrap = false)
+                                Text("Galeri", maxLines = 1, softWrap = false, fontSize = 13.sp)
                             }
                             if (photoPath.isNotBlank()) {
                                 IconButton(

@@ -3,6 +3,8 @@ package com.example.data.ai
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
@@ -38,4 +40,20 @@ fun configureAppCheck(context: Context, intent: Intent?) {
     } catch (e: Exception) {
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
     }
+}
+
+/** Ambil token App Check sebelum memanggil AI; ulangi sekali dengan token baru bila gagal. */
+suspend fun ensureAppCheckToken(): Boolean {
+    repeat(2) { attempt ->
+        val ok = suspendCancellableCoroutine { cont ->
+            FirebaseAppCheck.getInstance().getAppCheckToken(attempt > 0)
+                .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+                .addOnFailureListener { e ->
+                    Log.e(TAG, "App Check token gagal (percobaan ${attempt + 1})", e)
+                    if (cont.isActive) cont.resume(false)
+                }
+        }
+        if (ok) return true
+    }
+    return false
 }

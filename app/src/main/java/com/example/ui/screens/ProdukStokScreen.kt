@@ -1037,7 +1037,7 @@ private fun ProductFormDialog(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Nama terisi otomatis dari foto.",
+                                    text = "Foto barang untuk katalog.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1133,6 +1133,13 @@ private fun ProductFormDialog(
                                     }
                                 }
                             }
+                            NewProductPhotoState.OfflineManual -> {
+                                Text(
+                                    text = "Mode Offline: isi nama barang manual.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             is NewProductPhotoState.Error -> {
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
@@ -1140,7 +1147,7 @@ private fun ProductFormDialog(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "Foto tersimpan. Silakan isi nama barang secara manual. (${photoAiState.message})",
+                                        text = photoAiState.message,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = AmberWarning,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)

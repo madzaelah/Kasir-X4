@@ -212,6 +212,10 @@ class PosViewModel(
     }
 
     fun analyzeFoodPhoto(bitmap: Bitmap) {
+        if (!settings.value.cloudSyncEnabled) {
+            _foodScanState.value = FoodScanUiState.Error(bitmap, "Mode Offline: cari barang manual.")
+            return
+        }
         viewModelScope.launch {
             _foodScanState.value = FoodScanUiState.Analyzing(bitmap)
             try {
@@ -221,7 +225,7 @@ class PosViewModel(
                 Log.e("PosViewModel", "Food vision analysis timed out", e)
                 _foodScanState.value = FoodScanUiState.Error(
                     bitmap,
-                    "Waktu pengenalan foto habis. Periksa koneksi internet lalu coba lagi."
+                    "Nama belum terisi otomatis. Isi manual dulu."
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -229,7 +233,7 @@ class PosViewModel(
                 Log.e("PosViewModel", "Food vision analysis failed", e)
                 _foodScanState.value = FoodScanUiState.Error(
                     bitmap,
-                    friendlyAiError(e, "Gagal mengenali makanan. Periksa koneksi internet, coba foto ulang, atau cari barang manual.")
+                    friendlyAiError(e, "Nama belum terisi otomatis. Cari barang manual dulu.")
                 )
             }
         }
@@ -239,9 +243,9 @@ class PosViewModel(
         val msg = generateSequence<Throwable>(e) { it.cause }.joinToString(" ") { it.message.orEmpty() }.lowercase()
         return when {
             "app check" in msg || "attestation" in msg || "403" in msg ->
-                "Pengenalan foto ditolak Firebase (App Check). Provider App Check aplikasi belum terdaftar di Firebase Console, atau tanda tangan APK belum dikenal. Isi nama manual dulu."
-            "quota" in msg || "429" in msg -> "Kuota AI sedang habis. Coba lagi nanti atau isi nama manual."
-            "unavailable" in msg || "503" in msg -> "Layanan AI sedang sibuk. Coba lagi sebentar atau isi nama manual."
+                "Nama belum terisi otomatis. Isi manual dulu."
+            "quota" in msg || "429" in msg -> "Nama belum terisi otomatis. Isi manual dulu."
+            "unavailable" in msg || "503" in msg -> "Nama belum terisi otomatis. Isi manual dulu."
             else -> fallback
         }
     }
@@ -251,6 +255,10 @@ class PosViewModel(
     }
 
     fun analyzeNewProductPhoto(bitmap: Bitmap) {
+        if (!settings.value.cloudSyncEnabled) {
+            _newProductPhotoState.value = NewProductPhotoState.OfflineManual
+            return
+        }
         viewModelScope.launch {
             _newProductPhotoState.value = NewProductPhotoState.Analyzing
             try {
@@ -259,14 +267,14 @@ class PosViewModel(
             } catch (e: TimeoutCancellationException) {
                 Log.e("PosViewModel", "New product photo analysis timed out", e)
                 _newProductPhotoState.value = NewProductPhotoState.Error(
-                    "Waktu pengenalan AI habis. Periksa koneksi internet atau isi nama produk manual."
+                    "Nama belum terisi otomatis. Isi manual dulu."
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("PosViewModel", "New product photo analysis failed", e)
                 _newProductPhotoState.value = NewProductPhotoState.Error(
-                    friendlyAiError(e, "Gagal mengenali produk dari foto. Periksa koneksi internet, coba foto ulang, atau isi nama produk manual.")
+                    friendlyAiError(e, "Nama belum terisi otomatis. Isi manual dulu.")
                 )
             }
         }

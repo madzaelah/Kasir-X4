@@ -51,6 +51,7 @@ sealed interface NewProductPhotoState {
     data object Idle : NewProductPhotoState
     data object Analyzing : NewProductPhotoState
     data class Success(val suggestion: NewProductDraftSuggestion) : NewProductPhotoState
+    data object OfflineManual : NewProductPhotoState
     data class Error(val message: String) : NewProductPhotoState
 }
 
@@ -163,7 +164,9 @@ class ProductVisionRecognizer {
         fallback: GenerativeModel = fallbackModel,
         block: suspend (GenerativeModel) -> T
     ): T {
-        ensureAppCheckToken()
+        if (!ensureAppCheckToken()) {
+            throw IllegalStateException("App Check token tidak tersedia")
+        }
         try {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {

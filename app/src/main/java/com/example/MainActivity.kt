@@ -127,7 +127,6 @@ enum class PosDestination(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             val prefs = remember { getSharedPreferences("kasirx_ui", MODE_PRIVATE) }
@@ -174,6 +173,13 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
 
     LaunchedEffect(uiState.currentUser?.id) {
         currentDest = PosDestination.DASHBOARD
+    }
+
+    // App Check hanya disiapkan di Mode Cloud. Mode Offline tidak memanggil Firebase/AI.
+    LaunchedEffect(settings.cloudSyncEnabled) {
+        if (settings.cloudSyncEnabled) {
+            configureAppCheck(context, null)
+        }
     }
 
     // Silent auto sign-in ONLY when user previously enabled Cloud Mode

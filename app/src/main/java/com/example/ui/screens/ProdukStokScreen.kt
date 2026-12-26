@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,6 +125,7 @@ fun ProdukStokScreen(
     var activeTab by remember { mutableIntStateOf(0) }
     var search by remember { mutableStateOf("") }
     var stockFilter by remember { mutableStateOf("SEMUA") }
+    var categoryFilter by remember { mutableStateOf("SEMUA") }
     var editingProduct by remember { mutableStateOf<ProductEntity?>(null) }
     var showAddProduct by remember { mutableStateOf(false) }
     var startAddWithPhoto by remember { mutableStateOf(false) }
@@ -170,7 +172,11 @@ fun ProdukStokScreen(
     val lowCount = products.count { it.stock > 0.0 && it.stock <= it.minStock }
     val zeroCount = products.count { it.stock <= 0.0 }
 
-    val filteredProducts = remember(products, search, stockFilter) {
+    val categories = remember(products) {
+        products.map { it.category.trim() }.filter { it.isNotBlank() }
+            .groupingBy { it }.eachCount().entries.sortedBy { it.key.lowercase() }
+    }
+    val filteredProducts = remember(products, search, stockFilter, categoryFilter) {
         products.filter { p ->
             val matchQuery = search.isBlank() ||
                 p.name.contains(search, ignoreCase = true) ||
@@ -180,7 +186,7 @@ fun ProdukStokScreen(
                 "HABIS" -> p.stock <= 0.0
                 else -> true
             }
-            matchQuery && matchFilter
+            matchQuery && matchFilter && (categoryFilter == "SEMUA" || p.category.trim().equals(categoryFilter, ignoreCase = true))
         }
     }
 
@@ -255,13 +261,32 @@ fun ProdukStokScreen(
                         )
                     }
 
+                    if (categories.isNotEmpty()) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item {
+                                FilterChip(
+                                    selected = categoryFilter == "SEMUA",
+                                    onClick = { categoryFilter = "SEMUA" },
+                                    label = { Text("Semua Jenis", maxLines = 1, softWrap = false) }
+                                )
+                            }
+                            items(categories, key = { it.key }) { (cat, count) ->
+                                FilterChip(
+                                    selected = categoryFilter.equals(cat, ignoreCase = true),
+                                    onClick = { categoryFilter = cat },
+                                    label = { Text("$cat ($count)", maxLines = 1, softWrap = false) }
+                                )
+                            }
+                        }
+                    }
+
                     OutlinedButton(
                         onClick = { showImportInfo = true },
                         modifier = Modifier.fillMaxWidth().height(48.dp).testTag("import_products_button")
                     ) {
                         Icon(Icons.Default.FileUpload, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Import Produk dari Excel/CSV", fontWeight = FontWeight.SemiBold)
+                        Text("Import Produk (Excel/CSV)", fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
 
                     LazyColumn(

@@ -119,7 +119,7 @@ fun ProdukStokScreen(
         photoPath: String
     ) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
-    onRestockProduct: (ProductEntity, Double, Long, String) -> Unit,
+    onRestockProduct: (ProductEntity, Double, Long, String, String) -> Unit,
     onImportProducts: (List<ImportedProductRow>, Boolean) -> Unit = { _, _ -> }
 ) {
     var activeTab by remember { mutableIntStateOf(0) }
@@ -529,8 +529,8 @@ fun ProdukStokScreen(
     restockTarget?.let { target ->
         RestockDialog(
             product = target,
-            onConfirm = { qty, costPerUnit, supplier ->
-                onRestockProduct(target, qty, costPerUnit, supplier)
+            onConfirm = { qty, costPerUnit, supplier, unit ->
+                onRestockProduct(target, qty, costPerUnit, supplier, unit)
                 restockTarget = null
             },
             onDismiss = { restockTarget = null }
@@ -1187,12 +1187,13 @@ private fun ProductFormDialog(
 @Composable
 private fun RestockDialog(
     product: ProductEntity,
-    onConfirm: (Double, Long, String) -> Unit,
+    onConfirm: (Double, Long, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var qtyText by remember { mutableStateOf("10") }
     var costText by remember { mutableStateOf(product.costPrice.toString()) }
     var supplierText by remember { mutableStateOf("") }
+    var restockUnit by remember { mutableStateOf(product.unit) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1204,15 +1205,27 @@ private fun RestockDialog(
                 OutlinedTextField(
                     value = qtyText,
                     onValueChange = { qtyText = it.replace(',', '.') },
-                    label = { Text("Jumlah Masuk (${product.unit})") },
+                    label = { Text("Jumlah Masuk ($restockUnit)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    PosConstants.UNITS.forEach { u ->
+                        FilterChip(
+                            selected = restockUnit.equals(u, ignoreCase = true),
+                            onClick = { restockUnit = u },
+                            label = { Text(u, maxLines = 1, softWrap = false) }
+                        )
+                    }
+                }
                 OutlinedTextField(
-                    value = costText,
+                    value = costText.toLongOrNull()?.let { Formatters.formatNumber(it) } ?: costText,
                     onValueChange = { costText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Harga Modal per ${product.unit} (Rp)") },
+                    label = { Text("Harga Modal per $restockUnit (Rp)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -1231,7 +1244,7 @@ private fun RestockDialog(
                 onClick = {
                     val qty = qtyText.toDoubleOrNull() ?: 0.0
                     val cost = costText.toLongOrNull() ?: product.costPrice
-                    if (qty > 0.0) onConfirm(qty, cost, supplierText)
+                    if (qty > 0.0) onConfirm(qty, cost, supplierText, restockUnit)
                 }
             ) {
                 Text("Simpan Stok")

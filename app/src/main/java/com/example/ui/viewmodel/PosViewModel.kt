@@ -516,7 +516,8 @@ class PosViewModel(
         product: ProductEntity,
         addedQty: Double,
         costPerUnit: Long,
-        supplierOrNote: String
+        supplierOrNote: String,
+        unit: String = product.unit
     ) {
         val actor = _uiState.value.currentUser ?: return
         if (addedQty <= 0.0) {
@@ -524,8 +525,8 @@ class PosViewModel(
             return
         }
         viewModelScope.launch {
-            repository.restockProduct(product, addedQty, costPerUnit, supplierOrNote, actor)
-            showMessage("Stok ${product.name} bertambah ${Formatters.formatQty(addedQty)} ${product.unit}")
+            repository.restockProduct(product, addedQty, costPerUnit, supplierOrNote, actor, unit)
+            showMessage("Stok ${product.name} bertambah ${Formatters.formatQty(addedQty)} $unit")
             autoSyncIfEnabled()
         }
     }

@@ -126,7 +126,8 @@ class PosRepository(private val db: AppDatabase) {
         addedQty: Double,
         costPerUnit: Long,
         supplierOrNote: String,
-        actor: EmployeeEntity
+        actor: EmployeeEntity,
+        unit: String = product.unit
     ) {
         val now = System.currentTimeMillis()
         db.withTransaction {
@@ -144,7 +145,7 @@ class PosRepository(private val db: AppDatabase) {
                     productName = latest.name,
                     type = "RESTOCK",
                     quantityDelta = addedQty,
-                    unit = latest.unit,
+                    unit = unit,
                     costPerUnit = costPerUnit,
                     supplierOrNote = supplierOrNote.ifBlank { "Kulakan rutin" },
                     actorName = actor.name,
@@ -156,7 +157,7 @@ class PosRepository(private val db: AppDatabase) {
             actor.name,
             actor.role,
             "RESTOCK",
-            "Stok masuk ${Formatters.formatQty(addedQty)} ${product.unit} ${product.name}"
+            "Stok masuk ${Formatters.formatQty(addedQty)} $unit ${product.name}"
         )
     }
 
@@ -262,7 +263,7 @@ class PosRepository(private val db: AppDatabase) {
                             productName = latest.name,
                             type = "SALE",
                             quantityDelta = -item.quantity,
-                            unit = latest.unit,
+                            unit = unit,
                             costPerUnit = latest.costPrice,
                             supplierOrNote = "Penjualan $invoiceNumber",
                             actorName = cashier.name,

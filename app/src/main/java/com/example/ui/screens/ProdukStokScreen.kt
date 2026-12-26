@@ -122,9 +122,11 @@ fun ProdukStokScreen(
     ) -> Unit,
     onDeleteProduct: (ProductEntity) -> Unit,
     onRestockProduct: (ProductEntity, Double, Long, String, String) -> Unit,
-    onImportProducts: (List<ImportedProductRow>, Boolean) -> Unit = { _, _ -> }
+    onImportProducts: (List<ImportedProductRow>, Boolean) -> Unit = { _, _ -> },
+    section: String? = null,
+    onBackToProducts: () -> Unit = {}
 ) {
-    var activeTab by remember { mutableIntStateOf(0) }
+    val activeTab = when (section) { "KULAKAN" -> 1; "IMPORT" -> 2; "HARGA" -> 3; "RIWAYAT_STOK" -> 4; else -> 0 }
     var search by remember { mutableStateOf("") }
     var stockFilter by remember { mutableStateOf("SEMUA") }
     var categoryFilter by remember { mutableStateOf("SEMUA") }
@@ -195,12 +197,25 @@ fun ProdukStokScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScrollableTabRow(selectedTabIndex = activeTab, edgePadding = 8.dp) {
-                listOf("Produk (${products.size})", "Kulakan", "Import", "Harga", "Riwayat").forEachIndexed { idx, label ->
-                    Tab(
-                        selected = activeTab == idx,
-                        onClick = { activeTab = idx },
-                        text = { Text(label, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+            if (section != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(onClick = onBackToProducts, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text("‹ Produk", maxLines = 1, softWrap = false)
+                    }
+                    Text(
+                        text = when (section) {
+                            "KULAKAN" -> "Daftar Kulakan"
+                            "IMPORT" -> "Import File"
+                            "HARGA" -> "Ubah Harga Massal"
+                            else -> "Riwayat Stok"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1, softWrap = false
                     )
                 }
             }

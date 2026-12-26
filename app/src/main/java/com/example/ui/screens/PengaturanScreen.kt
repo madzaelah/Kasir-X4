@@ -23,6 +23,12 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.PriceChange
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Inventory
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Upload
@@ -93,7 +99,9 @@ fun PengaturanScreen(
     onImportJson: (String) -> Unit,
     onNotify: (String) -> Unit,
     themeMode: String = "SISTEM",
-    onThemeModeChange: (String) -> Unit = {}
+    onThemeModeChange: (String) -> Unit = {},
+    onOpenRiwayatTransaksi: () -> Unit = {},
+    onOpenProdukSection: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -157,6 +165,35 @@ fun PengaturanScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
+
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text("Menu Toko", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    listOf(
+                        Triple(Icons.Default.History, "Riwayat Transaksi") { onOpenRiwayatTransaksi() },
+                        Triple(Icons.Default.Inventory, "Riwayat Stok") { onOpenProdukSection("RIWAYAT_STOK") },
+                        Triple(Icons.Default.ShoppingCart, "Daftar Kulakan") { onOpenProdukSection("KULAKAN") },
+                        Triple(Icons.Default.FileUpload, "Import File") { onOpenProdukSection("IMPORT") },
+                        Triple(Icons.Default.PriceChange, "Ubah Harga Massal") { onOpenProdukSection("HARGA") }
+                    ).forEach { (icon, label, action) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { action() }.padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, softWrap = false)
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
         item {
             val uiPrefs = remember { context.getSharedPreferences("kasirx_ui", android.content.Context.MODE_PRIVATE) }
             var scanSound by remember { mutableStateOf(uiPrefs.getBoolean("scan_sound", true)) }

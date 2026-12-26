@@ -166,6 +166,7 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
 
     val snackbarHostState = remember { SnackbarHostState() }
     var currentDest by remember { mutableStateOf(PosDestination.DASHBOARD) }
+    var produkSection by remember { mutableStateOf<String?>(null) }
     var showConflictDialog by remember { mutableStateOf(false) }
     var showAlertsDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
@@ -379,7 +380,7 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
                     AreaKasirBottomBar(
                         items = phoneNavItems,
                         currentDest = currentDest,
-                        onSelect = { currentDest = it }
+                        onSelect = { if (it == PosDestination.PRODUK) produkSection = null; currentDest = it }
                     )
                 }
             }
@@ -404,7 +405,7 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
                             railItems.forEach { dest ->
                                 NavigationRailItem(
                                     selected = currentDest == dest,
-                                    onClick = { currentDest = dest },
+                                    onClick = { if (dest == PosDestination.PRODUK) produkSection = null; currentDest = dest },
                                     icon = { Icon(dest.icon, contentDescription = dest.title) },
                                     label = { Text(dest.shortLabel) },
                                     modifier = Modifier.testTag("rail_${dest.name.lowercase()}")
@@ -476,7 +477,9 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
                             onSaveProduct = viewModel::saveProduct,
                             onDeleteProduct = viewModel::deleteProduct,
                             onRestockProduct = viewModel::restockProduct,
-                            onImportProducts = viewModel::importProducts
+                            onImportProducts = viewModel::importProducts,
+                            section = produkSection,
+                            onBackToProducts = { produkSection = null }
                         )
 
                         PosDestination.KASBON -> KasbonScreen(
@@ -532,7 +535,9 @@ fun KasirSembakoApp(themeMode: String = "SISTEM", onThemeModeChange: (String) ->
                             onImportJson = viewModel::importBackupJson,
                             onNotify = viewModel::showMessage,
                             themeMode = themeMode,
-                            onThemeModeChange = onThemeModeChange
+                            onThemeModeChange = onThemeModeChange,
+                            onOpenRiwayatTransaksi = { currentDest = PosDestination.RIWAYAT },
+                            onOpenProdukSection = { produkSection = it; currentDest = PosDestination.PRODUK }
                         )
                     }
                 }
